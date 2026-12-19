@@ -39,9 +39,13 @@ void main() {
     await tester.pump();
 
     expect(find.text('Sân & Cầu'), findsOneWidget);
-    expect(find.text('Sản phẩm'), findsWidgets);
-    expect(find.text('Đặt sân'), findsWidgets);
-    expect(find.text('Giỏ hàng'), findsOneWidget);
-    expect(find.text('Tài khoản'), findsOneWidget);
+    expect(find.bySemanticsLabel('Trang chủ'), findsOneWidget);
+    expect(find.bySemanticsLabel('Sản phẩm'), findsOneWidget);
+    expect(find.bySemanticsLabel('Đặt sân'), findsWidgets);
+    expect(find.bySemanticsLabel('Giỏ hàng'), findsOneWidget);
+    expect(find.bySemanticsLabel('Tài khoản'), findsOneWidget);
+    expect(find.text('Trang chủ'), findsNothing);
+    expect(find.text('Giỏ hàng'), findsNothing);
+    expect(find.text('Tài khoản'), findsNothing);
   });
 }

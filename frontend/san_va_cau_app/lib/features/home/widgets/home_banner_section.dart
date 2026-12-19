@@ -24,8 +24,8 @@ class HomeBannerSection extends StatelessWidget {
         color: AppColors.surface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(16),
+          side: const BorderSide(color: AppColors.borderMuted),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(

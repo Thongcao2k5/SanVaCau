@@ -103,10 +103,20 @@ class BookingTimeline extends StatelessWidget {
               Container(
                 height: _headerHeight,
                 alignment: Alignment.center,
-                color: AppColors.primarySoft,
+                decoration: const BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  border: Border(
+                    bottom: BorderSide(color: AppColors.borderMuted),
+                    right: BorderSide(color: AppColors.borderMuted),
+                  ),
+                ),
                 child: const Text(
                   'Sân / Giờ',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
               for (final schedule in schedules)
@@ -137,13 +147,13 @@ class BookingTimeline extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const Icon(
                             Icons.info_outline,
                             size: 14,
-                            color: AppColors.primaryDark,
+                            color: AppColors.textSecondary,
                           ),
                         ],
                       ),
@@ -167,17 +177,27 @@ class BookingTimeline extends StatelessWidget {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: Container(color: AppColors.primarySoft),
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              color: AppColors.surfaceMuted,
+                              border: Border(
+                                bottom: BorderSide(
+                                  color: AppColors.borderMuted,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                         for (final tick in ticks)
                           Positioned(
                             left: (tick - start) * pixelsPerMinute,
-                            top: 10,
+                            top: 12,
                             child: Text(
                               _time(tick),
                               style: const TextStyle(
                                 fontSize: 10,
-                                color: AppColors.primaryDark,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ),

@@ -696,7 +696,16 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   padding: const EdgeInsets.all(16),
                   decoration: const BoxDecoration(
                     color: AppColors.surface,
-                    border: Border(top: BorderSide(color: AppColors.border)),
+                    border: Border(
+                      top: BorderSide(color: AppColors.borderMuted),
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Color(0x0D0F172A),
+                        blurRadius: 14,
+                        offset: Offset(0, -4),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [

@@ -114,19 +114,29 @@ class _ProductListPageState extends State<ProductListPage> {
       slivers: [
         for (final entry in groups.entries) ...[
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
             sliver: SliverToBoxAdapter(
               child: Row(
                 children: [
+                  Container(
+                    width: 4,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       entry.value.first.category.name.isEmpty
                           ? 'Sản phẩm khác'
                           : entry.value.first.category.name.toUpperCase(),
                       style: const TextStyle(
-                        color: AppColors.primary,
-                        fontSize: 18,
+                        color: AppColors.textPrimary,
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
+                        letterSpacing: 0.2,
                       ),
                     ),
                   ),
@@ -172,8 +182,13 @@ class _ProductListPageState extends State<ProductListPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        toolbarHeight: 76,
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.textPrimary,
+        toolbarHeight: 74,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: AppColors.borderMuted),
+        ),
         title: TextField(
           controller: _searchController,
           onChanged: (value) => setState(() => _query = value.trim()),
@@ -181,28 +196,46 @@ class _ProductListPageState extends State<ProductListPage> {
           decoration: InputDecoration(
             hintText: 'Tìm kiếm sản phẩm...',
             filled: true,
-            fillColor: Colors.white,
-            prefixIcon: const Icon(Icons.search),
+            fillColor: AppColors.surfaceMuted,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 12,
+            ),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: AppColors.textSecondary,
+            ),
             suffixIcon: _query.isEmpty
                 ? null
                 : IconButton(
                     tooltip: 'Xóa tìm kiếm',
-                    icon: const Icon(Icons.close),
+                    icon: const Icon(Icons.close_rounded),
                     onPressed: () {
                       _searchController.clear();
                       setState(() => _query = '');
                     },
                   ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.borderMuted),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
             ),
           ),
         ),
         actions: [
           IconButton(
             tooltip: 'Giỏ hàng',
-            color: Colors.white,
+            color: AppColors.textPrimary,
             icon: const CartBadge(),
             onPressed: _openCart,
           ),

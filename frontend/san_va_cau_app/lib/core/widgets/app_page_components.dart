@@ -89,6 +89,7 @@ class AppSectionSurface extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.borderMuted),
+        boxShadow: AppColors.cardShadow,
       ),
       child: child,
     );
@@ -120,13 +121,23 @@ class AppStateView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 88,
-              height: 88,
-              decoration: const BoxDecoration(
+              width: 92,
+              height: 92,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
                 color: AppColors.primarySoft,
                 shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.primary.withValues(alpha: 0.14),
+                ),
               ),
-              child: Icon(icon, size: 42, color: AppColors.primary),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 36, color: AppColors.primary),
+              ),
             ),
             const SizedBox(height: 20),
             Text(

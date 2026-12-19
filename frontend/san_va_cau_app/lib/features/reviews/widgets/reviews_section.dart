@@ -167,9 +167,9 @@ class _ReviewsSectionState extends State<ReviewsSection> {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: AppColors.background,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.border),
+          color: AppColors.surfaceMuted,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderMuted),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -235,8 +235,8 @@ class _ReviewCard extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderMuted),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

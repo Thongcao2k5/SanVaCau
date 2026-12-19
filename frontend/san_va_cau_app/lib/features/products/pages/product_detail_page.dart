@@ -370,7 +370,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 side: BorderSide(
                   color: selectedValue == value
                       ? AppColors.primary
-                      : AppColors.border,
+                      : AppColors.borderMuted,
                 ),
                 checkmarkColor: Colors.white,
                 labelStyle: TextStyle(
@@ -425,7 +425,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
             children: variants.map((variant) {
               final isSelected = _selectedVariant?.id == variant.id;
               final isAvailable = variant.isActive && variant.stockQuantity > 0;
-              final borderRadius = BorderRadius.circular(8);
+              final borderRadius = BorderRadius.circular(10);
               return Semantics(
                 button: true,
                 selected: isSelected,
@@ -436,11 +436,13 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ? AppColors.primary
                       : (isAvailable
                             ? AppColors.surface
-                            : AppColors.background),
+                            : AppColors.surfaceMuted),
                   shape: RoundedRectangleBorder(
                     borderRadius: borderRadius,
                     side: BorderSide(
-                      color: isSelected ? AppColors.primary : AppColors.border,
+                      color: isSelected
+                          ? AppColors.primary
+                          : AppColors.borderMuted,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -538,8 +540,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         const Spacer(),
         Container(
           decoration: BoxDecoration(
-            border: Border.all(color: AppColors.border),
-            borderRadius: BorderRadius.circular(8),
+            color: AppColors.surfaceMuted,
+            border: Border.all(color: AppColors.borderMuted),
+            borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -562,7 +565,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 padding: const EdgeInsets.all(12),
                 constraints: const BoxConstraints(),
               ),
-              Container(width: 1, height: 24, color: AppColors.border),
+              Container(width: 1, height: 24, color: AppColors.borderMuted),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
@@ -571,7 +574,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
               ),
-              Container(width: 1, height: 24, color: AppColors.border),
+              Container(width: 1, height: 24, color: AppColors.borderMuted),
               IconButton(
                 onPressed:
                     _selectedVariant != null &&
@@ -767,7 +770,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                const Divider(height: 1, color: AppColors.border),
+                const Divider(height: 1, color: AppColors.borderMuted),
                 const SizedBox(height: 24),
 
                 if (isWaiting) const Center(child: CircularProgressIndicator()),
@@ -776,7 +779,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                   const SizedBox(height: 24),
                   _buildQuantitySection(),
                   const SizedBox(height: 24),
-                  const Divider(height: 1, color: AppColors.border),
+                  const Divider(height: 1, color: AppColors.borderMuted),
                   const SizedBox(height: 24),
                   Text(
                     'Mô tả',
@@ -796,7 +799,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Divider(height: 1, color: AppColors.border),
+                  const Divider(height: 1, color: AppColors.borderMuted),
                   const SizedBox(height: 24),
                   ReviewsSection(
                     targetType: 'PRODUCT',
@@ -809,63 +812,76 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
         ),
         if (!isWaiting)
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      height: 64,
-                      child: OutlinedButton.icon(
-                        onPressed: !canPurchase || _isAddingToCart
-                            ? null
-                            : _addToCart,
-                        icon: _isAddingToCart
-                            ? const SizedBox.square(
-                                dimension: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.add_shopping_cart),
-                        label: const Text('Thêm vào giỏ'),
+          Container(
+            decoration: const BoxDecoration(
+              color: AppColors.surface,
+              border: Border(top: BorderSide(color: AppColors.borderMuted)),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(0x0D0F172A),
+                  blurRadius: 16,
+                  offset: Offset(0, -4),
+                ),
+              ],
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 58,
+                        child: OutlinedButton.icon(
+                          onPressed: !canPurchase || _isAddingToCart
+                              ? null
+                              : _addToCart,
+                          icon: _isAddingToCart
+                              ? const SizedBox.square(
+                                  dimension: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.add_shopping_cart),
+                          label: const Text('Thêm vào giỏ'),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SizedBox(
-                      height: 64,
-                      child: FilledButton(
-                        onPressed: !canPurchase || _isBuyingNow
-                            ? null
-                            : () => _buyNow(product),
-                        child: _isBuyingNow
-                            ? const CircularProgressIndicator(
-                                color: Colors.white,
-                              )
-                            : Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text('Mua ngay'),
-                                  FittedBox(
-                                    fit: BoxFit.scaleDown,
-                                    child: Text(
-                                      _formatMoney(total.toString()),
-                                      maxLines: 1,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: SizedBox(
+                        height: 58,
+                        child: FilledButton(
+                          onPressed: !canPurchase || _isBuyingNow
+                              ? null
+                              : () => _buyNow(product),
+                          child: _isBuyingNow
+                              ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                )
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text('Mua ngay'),
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        _formatMoney(total.toString()),
+                                        maxLines: 1,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
+                                  ],
+                                ),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -883,12 +899,19 @@ class _ProductImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final url = imageUrl;
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderMuted),
+        boxShadow: AppColors.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
       child: AspectRatio(
-        aspectRatio: 1.5,
+        aspectRatio: 1.4,
         child: Container(
-          color: AppColors.borderMuted,
+          color: AppColors.surfaceMuted,
+          padding: const EdgeInsets.all(16),
           child: url == null || url.isEmpty
               ? const Icon(
                   Icons.shopping_bag_outlined,

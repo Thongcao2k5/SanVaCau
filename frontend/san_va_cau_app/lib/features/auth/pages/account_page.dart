@@ -308,35 +308,48 @@ class _ProfileView extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: AppColors.borderMuted),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.ink, Color(0xFF282E3B)],
+            ),
+            borderRadius: BorderRadius.circular(20),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0A0F172A),
-                blurRadius: 16,
-                offset: Offset(0, 5),
+                color: Color(0x1E0F172A),
+                blurRadius: 18,
+                offset: Offset(0, 6),
               ),
             ],
           ),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: AppColors.primarySoft,
-                backgroundImage:
-                    user.avatarUrl != null && user.avatarUrl!.isNotEmpty
-                    ? NetworkImage(ApiConfig.resolveMediaUrl(user.avatarUrl))
-                    : null,
-                child: user.avatarUrl == null || user.avatarUrl!.isEmpty
-                    ? const Icon(
-                        Icons.person_rounded,
-                        color: AppColors.primary,
-                        size: 30,
-                      )
-                    : null,
+              Container(
+                padding: const EdgeInsets.all(2.5),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.3),
+                    width: 1.5,
+                  ),
+                ),
+                child: CircleAvatar(
+                  radius: 28,
+                  backgroundColor: AppColors.primarySoft,
+                  backgroundImage:
+                      user.avatarUrl != null && user.avatarUrl!.isNotEmpty
+                      ? NetworkImage(ApiConfig.resolveMediaUrl(user.avatarUrl))
+                      : null,
+                  child: user.avatarUrl == null || user.avatarUrl!.isEmpty
+                      ? const Icon(
+                          Icons.person_rounded,
+                          color: AppColors.primary,
+                          size: 28,
+                        )
+                      : null,
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -349,7 +362,7 @@ class _ProfileView extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
+                        color: Colors.white,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -357,10 +370,11 @@ class _ProfileView extends StatelessWidget {
                       user.email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall
-                          ?.copyWith(color: AppColors.textSecondary),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.74),
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
@@ -385,8 +399,8 @@ class _ProfileView extends StatelessWidget {
                 onPressed: openEditProfile,
                 icon: const Icon(Icons.edit_outlined, size: 20),
                 style: IconButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  backgroundColor: AppColors.primarySoft,
+                  foregroundColor: Colors.white,
+                  backgroundColor: Colors.white.withValues(alpha: 0.14),
                 ),
               ),
             ],
@@ -661,22 +675,20 @@ class _ProfileChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(8),
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: AppColors.textSecondary),
+          Icon(icon, size: 13, color: Colors.white.withValues(alpha: 0.9)),
           const SizedBox(width: 4),
           Text(
             label,
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w600),
           ),
         ],
       ),
@@ -820,23 +832,27 @@ class _AuthFormState extends State<_AuthForm> {
       children: [
         Center(
           child: Container(
-            width: 56,
-            height: 56,
+            width: 60,
+            height: 60,
             decoration: BoxDecoration(
-              color: AppColors.primary,
-              borderRadius: BorderRadius.circular(8),
-              boxShadow: const [
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [AppColors.primary, AppColors.primaryDark],
+              ),
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x33DC2626),
+                  color: AppColors.primary.withValues(alpha: 0.25),
                   blurRadius: 16,
-                  offset: Offset(0, 6),
+                  offset: const Offset(0, 6),
                 ),
               ],
             ),
             child: Icon(
               _isRegisterMode
                   ? Icons.person_add_alt_1_rounded
-                  : Icons.lock_open_rounded,
+                  : Icons.sports_tennis_rounded,
               color: Colors.white,
               size: 28,
             ),
@@ -1068,17 +1084,14 @@ class _AuthModeButton extends StatelessWidget {
           curve: Curves.easeOutCubic,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? AppColors.primarySoft : Colors.transparent,
+            color: selected ? AppColors.surface : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
-            border: selected
-                ? Border.all(color: AppColors.primary.withAlpha(35))
-                : null,
             boxShadow: selected
                 ? const [
                     BoxShadow(
-                      color: Color(0x18DC2626),
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
+                      color: Color(0x120F172A),
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
                     ),
                   ]
                 : null,
@@ -1086,8 +1099,8 @@ class _AuthModeButton extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? AppColors.primary : AppColors.textSecondary,
-              fontWeight: FontWeight.w700,
+              color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
             ),
           ),
         ),

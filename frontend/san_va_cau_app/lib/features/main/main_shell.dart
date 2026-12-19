@@ -42,11 +42,14 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
-  static const _barColor = AppColors.primaryDark;
+  static const _barColor = AppColors.ink;
 
   static const _navigationItems = <BottomBarItem>[
     BottomBarItem(
-      inActiveItem: Icon(Icons.home_outlined, color: Color(0xFFFFD6D6)),
+      inActiveItem: _InactiveNavigationItem(
+        label: 'Trang chủ',
+        child: Icon(Icons.home_outlined, color: Color(0xFF94A3B8)),
+      ),
       activeItem: _ActiveNavigationItem(
         icon: Icons.home_rounded,
         label: 'Trang chủ',
@@ -54,7 +57,10 @@ class _MainShellState extends State<MainShell> {
       itemLabel: 'Trang chủ',
     ),
     BottomBarItem(
-      inActiveItem: Icon(Icons.shopping_bag_outlined, color: Color(0xFFFFD6D6)),
+      inActiveItem: _InactiveNavigationItem(
+        label: 'Sản phẩm',
+        child: Icon(Icons.shopping_bag_outlined, color: Color(0xFF94A3B8)),
+      ),
       activeItem: _ActiveNavigationItem(
         icon: Icons.shopping_bag_rounded,
         label: 'Sản phẩm',
@@ -62,9 +68,9 @@ class _MainShellState extends State<MainShell> {
       itemLabel: 'Sản phẩm',
     ),
     BottomBarItem(
-      inActiveItem: Icon(
-        Icons.sports_tennis_outlined,
-        color: Color(0xFFFFD6D6),
+      inActiveItem: _InactiveNavigationItem(
+        label: 'Đặt sân',
+        child: Icon(Icons.sports_tennis_outlined, color: Color(0xFF94A3B8)),
       ),
       activeItem: _ActiveNavigationItem(
         icon: Icons.sports_tennis_rounded,
@@ -73,7 +79,10 @@ class _MainShellState extends State<MainShell> {
       itemLabel: 'Đặt sân',
     ),
     BottomBarItem(
-      inActiveItem: CartBadge(color: Color(0xFFFFD6D6)),
+      inActiveItem: _InactiveNavigationItem(
+        label: 'Giỏ hàng',
+        child: CartBadge(color: Color(0xFF94A3B8)),
+      ),
       activeItem: _ActiveNavigationItem(
         icon: Icons.shopping_cart_rounded,
         label: 'Giỏ hàng',
@@ -81,9 +90,9 @@ class _MainShellState extends State<MainShell> {
       itemLabel: 'Giỏ hàng',
     ),
     BottomBarItem(
-      inActiveItem: Icon(
-        Icons.person_outline_rounded,
-        color: Color(0xFFFFD6D6),
+      inActiveItem: _InactiveNavigationItem(
+        label: 'Tài khoản',
+        child: Icon(Icons.person_outline_rounded, color: Color(0xFF94A3B8)),
       ),
       activeItem: _ActiveNavigationItem(
         icon: Icons.person_rounded,
@@ -249,22 +258,14 @@ class _MainShellState extends State<MainShell> {
               onTap: _onTabSelected,
               color: _barColor,
               notchColor: AppColors.surface,
-              showLabel: true,
-              itemLabelStyle: const TextStyle(
-                color: Color(0xFFFFE4E4),
-                fontFamily: 'PlusJakartaSans',
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-              ),
-              textOverflow: TextOverflow.visible,
-              maxLine: 1,
+              showLabel: false,
               kIconSize: 25,
               kBottomRadius: 24,
-              bottomBarHeight: 66,
+              bottomBarHeight: 62,
               bottomBarWidth: 500,
               durationInMilliSeconds: 350,
-              topMargin: 7,
-              circleMargin: 7,
+              topMargin: 10,
+              circleMargin: 8,
               elevation: 2,
               shadowElevation: 12,
               showShadow: true,
@@ -274,6 +275,18 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
     );
+  }
+}
+
+class _InactiveNavigationItem extends StatelessWidget {
+  const _InactiveNavigationItem({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(label: label, button: true, child: child);
   }
 }
 
@@ -288,31 +301,7 @@ class _ActiveNavigationItem extends StatelessWidget {
     return Semantics(
       label: label,
       selected: true,
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          Icon(icon, color: AppColors.primary, size: 25),
-          Positioned(
-            top: 49,
-            child: SizedBox(
-              width: 70,
-              child: Text(
-                label,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.visible,
-                style: const TextStyle(
-                  color: AppColors.onPrimary,
-                  fontFamily: 'PlusJakartaSans',
-                  fontSize: 9,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      child: Icon(icon, color: AppColors.primary, size: 25),
     );
   }
 }

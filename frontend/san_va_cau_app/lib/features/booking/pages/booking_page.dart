@@ -334,98 +334,129 @@ class _BookingPageState extends State<BookingPage> {
           return const Center(child: Text('Chưa có chi nhánh hoạt động.'));
         }
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 108),
           children: [
             Text(
               'Bạn muốn chơi ở đâu?',
               style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.bold),
+                  ?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
             ),
             const SizedBox(height: 6),
             const Text(
               'Chọn chi nhánh để xem lịch trống và đặt sân.',
               style: TextStyle(color: AppColors.textSecondary),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
             for (final branch in branches)
               Padding(
                 padding: const EdgeInsets.only(bottom: 16),
-                child: Card(
-                  margin: EdgeInsets.zero,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.borderMuted),
+                    boxShadow: AppColors.cardShadow,
+                  ),
                   clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: ValueKey('branch-${branch.id}'),
-                    onTap: () => _chooseBranch(branch),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (branch.imageUrl?.isNotEmpty == true)
-                          AspectRatio(
-                            aspectRatio: 16 / 9,
-                            child: AppImage(
-                              source: branch.imageUrl!,
-                              width: double.infinity,
-                              height: double.infinity,
-                              fit: BoxFit.cover,
-                              fallback: _branchPlaceholder(),
-                            ),
-                          )
-                        else
-                          _branchPlaceholder(),
-                        Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                branch.name,
-                                style: const TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: ValueKey('branch-${branch.id}'),
+                      onTap: () => _chooseBranch(branch),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (branch.imageUrl?.isNotEmpty == true)
+                            AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: AppImage(
+                                source: branch.imageUrl!,
+                                width: double.infinity,
+                                height: double.infinity,
+                                fit: BoxFit.cover,
+                                fallback: _branchPlaceholder(),
                               ),
-                              const SizedBox(height: 8),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Icon(
-                                    Icons.location_on_outlined,
-                                    size: 18,
-                                    color: AppColors.primary,
+                            )
+                          else
+                            _branchPlaceholder(),
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  branch.name,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.textPrimary,
                                   ),
-                                  const SizedBox(width: 6),
-                                  Expanded(child: Text(branch.address)),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Giờ mở cửa: ${_shortTime(branch.openingTime)} – ${_shortTime(branch.closingTime)}',
-                                style: const TextStyle(
-                                  color: AppColors.textSecondary,
                                 ),
-                              ),
-                              const SizedBox(height: 14),
-                              const Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'Xem lịch & đặt sân',
-                                      style: TextStyle(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.bold,
+                                const SizedBox(height: 8),
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Icon(
+                                      Icons.location_on_outlined,
+                                      size: 18,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        branch.address,
+                                        style: const TextStyle(
+                                          color: AppColors.textSecondary,
+                                          height: 1.35,
+                                        ),
                                       ),
                                     ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
                                   ),
-                                  Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: AppColors.primary,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surfaceMuted,
+                                    borderRadius: BorderRadius.circular(999),
                                   ),
-                                ],
-                              ),
-                            ],
+                                  child: Text(
+                                    'Giờ mở cửa: ${_shortTime(branch.openingTime)} – ${_shortTime(branch.closingTime)}',
+                                    style: const TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                const Divider(height: 1),
+                                const SizedBox(height: 12),
+                                const Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Xem lịch & đặt sân',
+                                        style: TextStyle(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.arrow_forward_rounded,
+                                      color: AppColors.primary,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -453,7 +484,7 @@ class _BookingPageState extends State<BookingPage> {
     child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: AppColors.primaryDark,
+        backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
         leading: IconButton(
           onPressed: _submitting ? null : _backToBranches,
@@ -466,13 +497,16 @@ class _BookingPageState extends State<BookingPage> {
               'Đặt lịch theo sân',
               style: TextStyle(
                 fontSize: 18,
-                fontWeight: FontWeight.bold,
+                fontWeight: FontWeight.w800,
                 color: Colors.white,
               ),
             ),
             Text(
               _branch!.name,
-              style: const TextStyle(fontSize: 12, color: Colors.white),
+              style: TextStyle(
+                fontSize: 12,
+                color: Colors.white.withValues(alpha: 0.78),
+              ),
             ),
           ],
         ),
@@ -487,23 +521,33 @@ class _BookingPageState extends State<BookingPage> {
       body: Column(
         children: [
           Container(
-            color: AppColors.primaryDark,
+            color: AppColors.ink,
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             child: Column(
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Chọn ngày đặt sân',
-                        style: TextStyle(color: Colors.white),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                     TextButton.icon(
                       onPressed: _submitting ? null : _pickDate,
                       style: TextButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: .2),
+                        backgroundColor: Colors.white.withValues(alpha: 0.14),
                         foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 8,
+                        ),
                       ),
                       icon: const Icon(Icons.calendar_month_outlined, size: 18),
                       label: Text(_dateLabel),
@@ -527,14 +571,15 @@ class _BookingPageState extends State<BookingPage> {
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          Container(
+            color: AppColors.surfaceMuted,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               children: [
                 const Icon(
                   Icons.swipe_rounded,
                   size: 18,
-                  color: AppColors.primaryDark,
+                  color: AppColors.textSecondary,
                 ),
                 const SizedBox(width: 8),
                 const Expanded(
@@ -542,7 +587,8 @@ class _BookingPageState extends State<BookingPage> {
                     'Mỗi ô 30 phút • Chạm ô trống để chọn',
                     style: TextStyle(
                       fontSize: 12,
-                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
                     ),
                   ),
                 ),
@@ -555,9 +601,7 @@ class _BookingPageState extends State<BookingPage> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(
-                    child: CircularProgressIndicator(
-                      color: AppColors.primaryDark,
-                    ),
+                    child: CircularProgressIndicator(color: AppColors.primary),
                   );
                 }
                 if (snapshot.hasError) {
@@ -605,72 +649,86 @@ class _BookingPageState extends State<BookingPage> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          color: AppColors.background,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.zoom_out,
-                    size: 20,
-                    color: AppColors.primaryDark,
-                  ),
-                  Expanded(
-                    child: Slider(
-                      value: _zoom,
-                      min: .65,
-                      max: 1.8,
-                      activeColor: AppColors.primaryDark,
-                      onChanged: (value) => setState(() => _zoom = value),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.borderMuted)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x0D0F172A),
+              blurRadius: 16,
+              offset: Offset(0, -4),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.zoom_out,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                    Expanded(
+                      child: Slider(
+                        value: _zoom,
+                        min: .65,
+                        max: 1.8,
+                        activeColor: AppColors.primary,
+                        onChanged: (value) => setState(() => _zoom = value),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.zoom_in,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ],
+                ),
+                if (_selected.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${_courtSlots.length} sân • ${_selected.length} khung giờ',
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        Text(
+                          _money(_total),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const Icon(
-                    Icons.zoom_in,
-                    size: 20,
-                    color: AppColors.primaryDark,
-                  ),
-                ],
-              ),
-              if (_selected.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${_courtSlots.length} sân • ${_selected.length} khung giờ',
-                          style: const TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                      Text(
-                        _money(_total),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primaryDark,
-                        ),
-                      ),
-                    ],
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.all(16),
+                    ),
+                    onPressed:
+                        _selected.isEmpty || _submitting || _checkingLogin
+                        ? null
+                        : _review,
+                    child: Text(_submitting ? 'Đang đặt sân...' : 'TIẾP THEO'),
                   ),
                 ),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.all(16),
-                  ),
-                  onPressed: _selected.isEmpty || _submitting || _checkingLogin
-                      ? null
-                      : _review,
-                  child: Text(_submitting ? 'Đang đặt sân...' : 'TIẾP THEO'),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

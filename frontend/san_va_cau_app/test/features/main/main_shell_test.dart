@@ -155,7 +155,7 @@ void main() {
     tester.takeException();
     await tester.pump();
     await auth.login(email: 'customer@example.com', password: 'Customer123');
-    await tester.tap(find.text('Tài khoản').last);
+    await tester.tap(find.bySemanticsLabel('Tài khoản').last);
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump();
     expect(find.text('Khách đã đăng nhập'), findsOneWidget);
@@ -174,7 +174,7 @@ void main() {
 
       expect(cartApi.getCartCalls, 0);
 
-      await tester.tap(find.text('Giỏ hàng').last);
+      await tester.tap(find.bySemanticsLabel('Giỏ hàng').last);
       await tester.pumpAndSettle();
 
       expect(cartApi.getCartCalls, 1);
@@ -189,15 +189,26 @@ void main() {
       tester.takeException();
       await tester.pump();
 
-      // Verify all five destination labels exist.
-      expect(find.text('Trang chủ'), findsOneWidget);
-      expect(find.text('Sản phẩm'), findsWidgets);
-      expect(find.text('Đặt sân'), findsWidgets);
-      expect(find.text('Giỏ hàng'), findsOneWidget);
-      expect(find.text('Tài khoản'), findsOneWidget);
-
-      // Verify the animated notch navigation component exists.
-      expect(find.byType(AnimatedNotchBottomBar), findsOneWidget);
+      // Verify all five destinations exist via semantics and no labels clutter the bar.
+      final navBar = find.byType(AnimatedNotchBottomBar);
+      expect(navBar, findsOneWidget);
+      expect(find.bySemanticsLabel('Trang chủ'), findsOneWidget);
+      expect(find.bySemanticsLabel('Sản phẩm'), findsOneWidget);
+      expect(find.bySemanticsLabel('Đặt sân'), findsWidgets);
+      expect(find.bySemanticsLabel('Giỏ hàng'), findsOneWidget);
+      expect(find.bySemanticsLabel('Tài khoản'), findsOneWidget);
+      expect(
+        find.descendant(of: navBar, matching: find.text('Trang chủ')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: navBar, matching: find.text('Giỏ hàng')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: navBar, matching: find.text('Tài khoản')),
+        findsNothing,
+      );
     });
 
     testWidgets('preserves selected tab via IndexedStack', (tester) async {
@@ -215,7 +226,7 @@ void main() {
       final navBar = find.byType(AnimatedNotchBottomBar);
       expect(navBar, findsOneWidget);
 
-      await tester.tap(find.text('Sản phẩm').last);
+      await tester.tap(find.bySemanticsLabel('Sản phẩm').last);
       await tester.pump(const Duration(milliseconds: 400));
 
       final indexedStack = tester.widget<IndexedStack>(
@@ -252,7 +263,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Giỏ hàng').last);
+        await tester.tap(find.bySemanticsLabel('Giỏ hàng').last);
         await tester.pumpAndSettle();
         expect(find.byType(AnimatedNotchBottomBar), findsOneWidget);
         expect(find.widgetWithText(FilledButton, 'Thanh toán'), findsNothing);
@@ -282,7 +293,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Sản phẩm').last);
+      await tester.tap(find.bySemanticsLabel('Sản phẩm').last);
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Giỏ hàng'));
       await tester.pumpAndSettle();

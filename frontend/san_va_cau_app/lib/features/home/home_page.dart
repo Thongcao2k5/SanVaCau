@@ -96,98 +96,105 @@ class _HomePageState extends State<HomePage> {
         builder: (context, snapshot) {
           final banners = snapshot.data?.banners ?? <HomeBanner>[];
 
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              // Consolidated hero carousel (API banners + fallback slides).
-              HomeHeroSection(
-                onBookCourtPressed: widget.onBookCourtPressed,
-                onViewProductsPressed: widget.onViewProductsPressed,
-                onViewNewsPressed: widget.onViewNewsPressed,
-                onViewBranchesPressed: widget.onViewBranchesPressed,
-                banners: banners,
-              ),
-              const SizedBox(height: 8),
-              // Quick actions.
-              HomeQuickActions(
-                onBookCourtPressed: widget.onBookCourtPressed,
-                onViewProductsPressed: widget.onViewProductsPressed,
-                onViewNewsPressed: widget.onViewNewsPressed,
-                onViewBranchesPressed: widget.onViewBranchesPressed,
-              ),
-              // Data-dependent sections.
-              if (snapshot.connectionState == ConnectionState.waiting)
-                const Padding(
-                  padding: EdgeInsets.only(top: 32),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (snapshot.hasError)
-                Padding(
-                  padding: const EdgeInsets.only(top: 32),
-                  child: Center(
-                    child: Column(
-                      children: [
-                        const Text(
-                          'Đã xảy ra lỗi khi tải dữ liệu.',
-                          style: TextStyle(color: AppColors.textSecondary),
-                        ),
-                        const SizedBox(height: 8),
-                        TextButton(
-                          onPressed: _fetchHomeData,
-                          child: const Text('Thử lại'),
-                        ),
-                      ],
+          return RefreshIndicator(
+            onRefresh: () async => _fetchHomeData(),
+            child: ListView(
+              padding: const EdgeInsets.only(bottom: 108),
+              children: [
+                // Consolidated hero carousel (API banners + fallback slides).
+                HomeHeroSection(
+                  onBookCourtPressed: widget.onBookCourtPressed,
+                  onViewProductsPressed: widget.onViewProductsPressed,
+                  onViewNewsPressed: widget.onViewNewsPressed,
+                  onViewBranchesPressed: widget.onViewBranchesPressed,
+                  banners: banners,
+                ),
+                const SizedBox(height: 8),
+                // Quick actions.
+                HomeQuickActions(
+                  onBookCourtPressed: widget.onBookCourtPressed,
+                  onViewProductsPressed: widget.onViewProductsPressed,
+                  onViewNewsPressed: widget.onViewNewsPressed,
+                  onViewBranchesPressed: widget.onViewBranchesPressed,
+                ),
+                // Data-dependent sections.
+                if (snapshot.connectionState == ConnectionState.waiting)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 32),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (snapshot.hasError)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 32),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          const Text(
+                            'Đã xảy ra lỗi khi tải dữ liệu.',
+                            style: TextStyle(color: AppColors.textSecondary),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: _fetchHomeData,
+                            child: const Text('Thử lại'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else if (snapshot.hasData) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: FeaturedProductsSection(
+                      products: snapshot.data!.featuredProducts,
+                      onViewAllPressed: widget.onViewProductsPressed,
                     ),
                   ),
-                )
-              else if (snapshot.hasData) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: FeaturedProductsSection(
-                    products: snapshot.data!.featuredProducts,
-                    onViewAllPressed: widget.onViewProductsPressed,
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: FeaturedBranchesSection(
-                    branches: snapshot.data!.branches
-                        .map(
-                          (branch) => Branch(
-                            id: branch.id,
-                            name: branch.name,
-                            address: branch.address,
-                            phone: branch.phone,
-                            openingTime: branch.openingTime,
-                            closingTime: branch.closingTime,
-                            status: branch.status,
-                            description: branch.description,
-                            imageUrl: branch.imageUrl,
-                            isFeatured: branch.isFeatured,
-                            sortOrder: branch.sortOrder,
-                          ),
-                        )
-                        .toList(),
-                    onViewAllPressed: widget.onViewBranchesPressed,
-                    onBranchPressed: (branch) async {
-                      final selectedBranch = await Navigator.of(context)
-                          .push<Branch>(
-                            MaterialPageRoute<Branch>(
-                              builder: (_) => BranchDetailPage(branch: branch),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: FeaturedBranchesSection(
+                      branches: snapshot.data!.branches
+                          .map(
+                            (branch) => Branch(
+                              id: branch.id,
+                              name: branch.name,
+                              address: branch.address,
+                              phone: branch.phone,
+                              openingTime: branch.openingTime,
+                              closingTime: branch.closingTime,
+                              status: branch.status,
+                              description: branch.description,
+                              imageUrl: branch.imageUrl,
+                              isFeatured: branch.isFeatured,
+                              sortOrder: branch.sortOrder,
                             ),
-                          );
-                      if (selectedBranch != null && context.mounted) {
-                        widget.onBookBranchPressed(selectedBranch);
-                      }
-                    },
+                          )
+                          .toList(),
+                      onViewAllPressed: widget.onViewBranchesPressed,
+                      onBranchPressed: (branch) async {
+                        final selectedBranch = await Navigator.of(context)
+                            .push<Branch>(
+                              MaterialPageRoute<Branch>(
+                                builder: (_) =>
+                                    BranchDetailPage(branch: branch),
+                              ),
+                            );
+                        if (selectedBranch != null && context.mounted) {
+                          widget.onBookBranchPressed(selectedBranch);
+                        }
+                      },
+                    ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: LatestNewsSection(newsList: snapshot.data!.latestNews),
-                ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: LatestNewsSection(
+                      newsList: snapshot.data!.latestNews,
+                      onViewAllPressed: widget.onViewNewsPressed,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           );
         },
       ),

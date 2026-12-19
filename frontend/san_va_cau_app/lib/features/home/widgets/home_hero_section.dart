@@ -68,6 +68,7 @@ class _HomeHeroSectionState extends State<HomeHeroSection>
       description: 'Chọn ngày, giờ và chi nhánh phù hợp.',
       cta: 'Xem lịch sân trống',
       icon: Icons.sports_tennis_rounded,
+      imageUrl: 'assets/demo/hero-booking.png',
       onPressed: widget.onBookCourtPressed,
     ),
     _HeroSlide(
@@ -76,6 +77,7 @@ class _HomeHeroSectionState extends State<HomeHeroSection>
       description: 'Khám phá vợt, giày và phụ kiện phù hợp.',
       cta: 'Khám phá sản phẩm',
       icon: Icons.shopping_bag_rounded,
+      imageUrl: 'assets/demo/hero-products.png',
       onPressed: widget.onViewProductsPressed,
     ),
     _HeroSlide(
@@ -84,6 +86,7 @@ class _HomeHeroSectionState extends State<HomeHeroSection>
       description: 'Khám phá tin tức, sự kiện và mẹo chơi hữu ích.',
       cta: 'Đọc tin mới nhất',
       icon: Icons.newspaper_rounded,
+      imageUrl: 'assets/demo/hero-news.png',
       onPressed: widget.onViewNewsPressed,
     ),
     _HeroSlide(
@@ -92,6 +95,7 @@ class _HomeHeroSectionState extends State<HomeHeroSection>
       description: 'Khám phá các chi nhánh SanVaCau.',
       cta: 'Xem chi nhánh',
       icon: Icons.location_on_rounded,
+      imageUrl: 'assets/demo/hero-branches.png',
       onPressed: widget.onViewBranchesPressed,
     ),
   ];
@@ -202,7 +206,7 @@ class _HomeHeroSectionState extends State<HomeHeroSection>
     final slides = _buildSlides();
 
     return SizedBox(
-      height: 208,
+      height: 216,
       child: Stack(
         alignment: Alignment.bottomCenter,
         children: [
@@ -219,7 +223,7 @@ class _HomeHeroSectionState extends State<HomeHeroSection>
             },
           ),
           Positioned(
-            bottom: 8,
+            bottom: 12,
             child: _PageIndicators(count: 4, currentPage: _currentPage),
           ),
         ],
@@ -237,7 +241,7 @@ class _HeroSlideCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: const BoxDecoration(
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -245,34 +249,39 @@ class _HeroSlideCard extends StatelessWidget {
         children: [
           // Background: API image or fallback gradient.
           _SlideBackground(imageUrl: slide.imageUrl, icon: slide.icon),
-          // Dark overlay for readability.
+          // Subtle directional scrim: keeps white text sharp on left while letting right-side artwork shine.
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
                 colors: [
-                  AppColors.primaryDark.withValues(alpha: 0.55),
-                  AppColors.primaryDark.withValues(alpha: 0.85),
+                  AppColors.ink.withValues(alpha: 0.56),
+                  AppColors.ink.withValues(alpha: 0.16),
+                  Colors.transparent,
                 ],
+                stops: const [0.0, 0.5, 1.0],
               ),
             ),
           ),
           // Content.
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 88, 16, 24),
+            padding: const EdgeInsets.fromLTRB(18, 80, 18, 28),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Eyebrow badge.
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
+                    horizontal: 10,
+                    vertical: 4,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
+                    color: Colors.white.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
                   ),
                   child: Text(
                     slide.eyebrow,
@@ -280,11 +289,11 @@ class _HeroSlideCard extends StatelessWidget {
                       color: Colors.white,
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
-                      letterSpacing: 0.5,
+                      letterSpacing: 0.6,
                     ),
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 // Title.
                 Flexible(
                   child: Text(
@@ -293,9 +302,10 @@ class _HeroSlideCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 16,
+                      fontSize: 19,
                       fontWeight: FontWeight.w800,
-                      height: 1.15,
+                      letterSpacing: -0.3,
+                      height: 1.18,
                     ),
                   ),
                 ),
@@ -322,7 +332,7 @@ class _SlideBackground extends StatelessWidget {
     if (imageUrl != null && imageUrl!.isNotEmpty) {
       return AppImage(
         source: imageUrl!,
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         fallback: _FallbackBackground(icon: icon),
       );
     }
@@ -412,7 +422,7 @@ class _SlideCta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 24,
+      height: 32,
       child: TextButton(
         onPressed: () {
           if (slide.linkUrl != null && slide.linkUrl!.isNotEmpty) {
@@ -422,9 +432,11 @@ class _SlideCta extends StatelessWidget {
           }
         },
         style: TextButton.styleFrom(
-          foregroundColor: Colors.white,
-          padding: EdgeInsets.zero,
-          minimumSize: const Size(0, 24),
+          backgroundColor: Colors.white,
+          foregroundColor: AppColors.ink,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          minimumSize: const Size(0, 32),
+          shape: const StadiumBorder(),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
         ),
@@ -462,13 +474,13 @@ class _PageIndicators extends StatelessWidget {
         return AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: isActive ? 24 : 8,
-          height: 4,
+          width: isActive ? 22 : 6,
+          height: 5,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(2),
+            borderRadius: BorderRadius.circular(999),
             color: isActive
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.2),
+                ? Colors.white
+                : Colors.white.withValues(alpha: 0.35),
           ),
         );
       }),

@@ -320,7 +320,7 @@ class _SearchPageState extends State<SearchPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search, size: 64, color: AppColors.border),
+            const Icon(Icons.search, size: 64, color: AppColors.borderMuted),
             const SizedBox(height: 16),
             Text(
               'Nhập từ khóa',
@@ -337,7 +337,11 @@ class _SearchPageState extends State<SearchPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.search_off, size: 64, color: AppColors.border),
+            const Icon(
+              Icons.search_off,
+              size: 64,
+              color: AppColors.borderMuted,
+            ),
             const SizedBox(height: 16),
             Text(
               'Không tìm thấy kết quả',
@@ -363,13 +367,14 @@ class _SearchPageState extends State<SearchPage> {
         final item = items[index];
         return InkWell(
           onTap: () => _onItemTapped(item),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(16),
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.border),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.borderMuted),
+              boxShadow: AppColors.cardShadow,
             ),
             child: Row(
               children: [
@@ -377,8 +382,8 @@ class _SearchPageState extends State<SearchPage> {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(8),
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: item.imageUrl != null && item.imageUrl!.isNotEmpty

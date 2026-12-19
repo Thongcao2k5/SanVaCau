@@ -236,7 +236,7 @@ class _CartPageState extends State<CartPage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
                 side: BorderSide(
-                  color: AppColors.primary.withValues(alpha: 0.18),
+                  color: AppColors.primary.withValues(alpha: 0.2),
                 ),
               ),
               clipBehavior: Clip.antiAlias,
@@ -432,7 +432,12 @@ class _CartPageState extends State<CartPage> {
                 child: RefreshIndicator(
                   onRefresh: () async => _reloadCart(),
                   child: ListView.separated(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      16,
+                      16,
+                      _selected.isNotEmpty ? 24 : 108,
+                    ),
                     itemCount: visibleItems.length,
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 12),
@@ -541,13 +546,16 @@ class _CartItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final imageUrl = item.variant.imageUrl ?? item.variant.product.imageUrl;
 
-    return Card(
-      elevation: 2,
-      shadowColor: AppColors.primary.withValues(alpha: 0.12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.borderMuted),
+        boxShadow: AppColors.cardShadow,
+      ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(8, 12, 14, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
@@ -557,11 +565,12 @@ class _CartItemCard extends StatelessWidget {
               onChanged: (value) => onSelected(value ?? false),
             ),
             ClipRRect(
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(12),
               child: Container(
-                width: 88,
-                height: 96,
-                color: AppColors.primary.withValues(alpha: 0.08),
+                width: 84,
+                height: 88,
+                padding: const EdgeInsets.all(6),
+                color: AppColors.surfaceMuted,
                 child: imageUrl == null || imageUrl.isEmpty
                     ? const Icon(
                         Icons.shopping_bag_outlined,
@@ -579,12 +588,7 @@ class _CartItemCard extends StatelessWidget {
                       ),
               ),
             ),
-            Container(
-              width: 2,
-              height: 72,
-              margin: const EdgeInsets.symmetric(horizontal: 10),
-              color: AppColors.primary.withValues(alpha: 0.12),
-            ),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -593,8 +597,10 @@ class _CartItemCard extends StatelessWidget {
                     item.variant.product.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -619,39 +625,40 @@ class _CartItemCard extends StatelessWidget {
                   Row(
                     children: [
                       Container(
-                        height: 44,
+                        height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.background,
-                          borderRadius: BorderRadius.circular(22),
+                          color: AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.borderMuted),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
                               constraints: const BoxConstraints.tightFor(
-                                width: 44,
-                                height: 44,
+                                width: 40,
+                                height: 40,
                               ),
                               onPressed: busy ? null : onDecrease,
-                              icon: const Icon(Icons.remove, size: 18),
+                              icon: const Icon(Icons.remove, size: 17),
                               tooltip: 'Giảm số lượng',
                             ),
                             SizedBox(
-                              width: 28,
+                              width: 26,
                               child: Text(
                                 item.quantity.toString(),
                                 textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(fontWeight: FontWeight.w700),
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w800),
                               ),
                             ),
                             IconButton(
                               constraints: const BoxConstraints.tightFor(
-                                width: 44,
-                                height: 44,
+                                width: 40,
+                                height: 40,
                               ),
                               onPressed: busy ? null : onIncrease,
-                              icon: const Icon(Icons.add, size: 18),
+                              icon: const Icon(Icons.add, size: 17),
                               tooltip: 'Tăng số lượng',
                             ),
                           ],
@@ -679,7 +686,7 @@ class _DeleteBackground extends StatelessWidget {
       padding: const EdgeInsets.only(right: 24),
       decoration: BoxDecoration(
         color: AppColors.primary,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: const Column(
         mainAxisSize: MainAxisSize.min,
@@ -717,10 +724,11 @@ class _CartSummary extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         decoration: const BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          border: Border(top: BorderSide(color: AppColors.borderMuted)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [
             BoxShadow(
-              color: Color(0x16000000),
+              color: Color(0x140F172A),
               blurRadius: 18,
               offset: Offset(0, -4),
             ),
