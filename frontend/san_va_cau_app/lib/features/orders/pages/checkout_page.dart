@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_page_components.dart';
 import '../../addresses/models/customer_address.dart';
 import '../../addresses/pages/address_list_page.dart';
 import '../../branches/data/branch_api.dart';
@@ -134,29 +135,51 @@ class _CheckoutPageState extends State<CheckoutPage> {
       );
       if (!mounted) return;
 
-      await showDialog(
+      await showDialog<void>(
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          title: const Text('Đặt hàng thành công'),
+          icon: Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: AppColors.successSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_circle_rounded,
+              color: AppColors.success,
+              size: 32,
+            ),
+          ),
+          title: const Text(
+            'Đặt hàng thành công',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
           content: Text(
             _fulfillmentType == 'DELIVERY'
                 ? 'Đơn hàng đã được ghi nhận. Bạn sẽ thanh toán tiền mặt khi nhận hàng.'
                 : 'Đơn hàng đã được ghi nhận. Bạn sẽ thanh toán tiền mặt khi nhận tại cơ sở.',
+            textAlign: TextAlign.center,
           ),
+          actionsAlignment: MainAxisAlignment.center,
           actions: [
-            FilledButton(
-              onPressed: () {
-                Navigator.of(context).pop(); // Close dialog
-              },
-              child: const Text('Hoàn tất'),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () {
+                  Navigator.of(context).pop();
+                },
+                child: const Text('Hoàn tất'),
+              ),
             ),
           ],
         ),
       );
 
       if (mounted) {
-        Navigator.of(context).pop(true); // Close checkout page returning true
+        Navigator.of(context).pop(true);
       }
     } on ApiException catch (e) {
       if (mounted) {
@@ -285,136 +308,91 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ? error.message
                 : 'Không thể tải danh sách cơ sở';
 
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.wifi_off_outlined,
-                      size: 44,
-                      color: AppColors.primary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Có lỗi xảy ra',
-                      style: Theme.of(context).textTheme.titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(message, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: _reloadBranches,
-                      child: const Text('Thử lại'),
-                    ),
-                  ],
-                ),
-              ),
+            return AppStateView(
+              icon: Icons.wifi_off_outlined,
+              title: 'Có lỗi xảy ra',
+              message: message,
+              actionLabel: 'Thử lại',
+              onAction: _reloadBranches,
             );
           }
 
           final branches = snapshot.data ?? [];
+          final totalQty = widget.cart.items.fold<int>(
+            0,
+            (sum, item) => sum + item.quantity,
+          );
 
           return Column(
             children: [
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
-                    Card(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'Cơ sở lấy hàng',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                  ),
-                            ),
-                          ),
-                          const Divider(height: 1),
-                          if (branches.isEmpty)
-                            const Padding(
+                    _CheckoutSection(
+                      icon: Icons.storefront_rounded,
+                      iconColor: AppColors.primary,
+                      iconBg: AppColors.primarySoft,
+                      title: 'Cơ sở lấy hàng',
+                      child: branches.isEmpty
+                          ? const Padding(
                               padding: EdgeInsets.all(16),
                               child: Text(
                                 'Không có cơ sở nào khả dụng lúc này.',
                               ),
                             )
-                          else
-                            ...branches.map((branch) {
-                              final isSelected =
-                                  _selectedBranch?.id == branch.id;
-                              return ListTile(
-                                leading: Icon(
-                                  isSelected
-                                      ? Icons.radio_button_checked
-                                      : Icons.radio_button_unchecked,
-                                  color: isSelected
-                                      ? AppColors.primary
-                                      : AppColors.textSecondary,
-                                ),
-                                title: Text(
-                                  branch.name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                subtitle: Text(branch.address),
-                                onTap: () {
-                                  setState(() {
-                                    _selectedBranch = branch;
-                                  });
-                                },
-                              );
-                            }),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Mã giảm giá',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                  ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
+                          : Column(
                               children: [
-                                Expanded(
-                                  child: TextField(
-                                    controller: _voucherController,
-                                    enabled:
-                                        !_isValidatingVoucher &&
-                                        _voucherQuote == null,
-                                    textCapitalization:
-                                        TextCapitalization.characters,
-                                    textInputAction: TextInputAction.done,
-                                    onSubmitted: (_) => _validateVoucher(),
-                                    decoration: const InputDecoration(
-                                      hintText: 'Nhập mã voucher',
-                                      prefixIcon: Icon(
-                                        Icons.local_offer_outlined,
-                                      ),
+                                for (var i = 0; i < branches.length; i++) ...[
+                                  _BranchChoiceRow(
+                                    branch: branches[i],
+                                    selected:
+                                        _selectedBranch?.id == branches[i].id,
+                                    onTap: () => setState(
+                                      () => _selectedBranch = branches[i],
+                                    ),
+                                  ),
+                                  if (i < branches.length - 1)
+                                    const Divider(height: 1, indent: 56),
+                                ],
+                              ],
+                            ),
+                    ),
+                    const SizedBox(height: 16),
+                    _CheckoutSection(
+                      icon: Icons.local_offer_rounded,
+                      iconColor: AppColors.warning,
+                      iconBg: AppColors.warningSoft,
+                      title: 'Mã giảm giá',
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _voucherController,
+                                  enabled:
+                                      !_isValidatingVoucher &&
+                                      _voucherQuote == null,
+                                  textCapitalization:
+                                      TextCapitalization.characters,
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _validateVoucher(),
+                                  decoration: const InputDecoration(
+                                    hintText: 'Nhập mã voucher',
+                                    prefixIcon: Icon(
+                                      Icons.local_offer_outlined,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(width: 8),
-                                if (_voucherQuote == null)
-                                  FilledButton(
+                              ),
+                              const SizedBox(width: 10),
+                              if (_voucherQuote == null)
+                                SizedBox(
+                                  height: 48,
+                                  child: FilledButton(
                                     onPressed: _isValidatingVoucher
                                         ? null
                                         : _validateVoucher,
@@ -428,156 +406,198 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                             ),
                                           )
                                         : const Text('Áp dụng'),
-                                  )
-                                else
-                                  IconButton(
-                                    tooltip: 'Bỏ voucher',
-                                    onPressed: _clearVoucher,
-                                    icon: const Icon(Icons.close),
                                   ),
-                              ],
-                            ),
-                            if (_voucherQuote != null) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                width: double.infinity,
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppColors.successSoft,
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(
-                                    color: AppColors.success.withValues(
-                                      alpha: 0.25,
-                                    ),
+                                )
+                              else
+                                IconButton.filledTonal(
+                                  tooltip: 'Bỏ voucher',
+                                  onPressed: _clearVoucher,
+                                  icon: const Icon(Icons.close_rounded),
+                                  style: IconButton.styleFrom(
+                                    backgroundColor: AppColors.surfaceMuted,
                                   ),
                                 ),
-                                child: Row(
-                                  children: [
-                                    const Icon(
-                                      Icons.check_circle_outline,
-                                      color: AppColors.success,
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            _voucherQuote!.title.isEmpty
-                                                ? _voucherQuote!.code
-                                                : _voucherQuote!.title,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                            ),
-                                          ),
-                                          const SizedBox(height: 2),
-                                          Text(
-                                            'Giảm ${_formatMoney(_discountAmount)}',
-                                            style: const TextStyle(
-                                              color: AppColors.success,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
+                            ],
+                          ),
+                          if (_voucherQuote != null) ...[
+                            const SizedBox(height: 12),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppColors.successSoft,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: AppColors.success.withValues(
+                                    alpha: 0.28,
+                                  ),
                                 ),
                               ),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.check_circle_rounded,
+                                    color: AppColors.success,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          _voucherQuote!.title.isEmpty
+                                              ? _voucherQuote!.code
+                                              : _voucherQuote!.title,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          'Giảm ${_formatMoney(_discountAmount)}',
+                                          style: const TextStyle(
+                                            color: AppColors.success,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _CheckoutSection(
+                      icon: Icons.payments_rounded,
+                      iconColor: AppColors.success,
+                      iconBg: AppColors.successSoft,
+                      title: 'Phương thức thanh toán',
+                      padding: const EdgeInsets.all(16),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySoft,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: AppColors.primary.withValues(alpha: 0.24),
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(11),
+                              ),
+                              child: const Icon(
+                                Icons.payments_outlined,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            const Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Tiền mặt',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  SizedBox(height: 2),
+                                  Text(
+                                    'Thanh toán tiền mặt khi nhận hàng.',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Icon(
+                              Icons.check_circle_rounded,
+                              color: AppColors.primary,
+                              size: 20,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _CheckoutSection(
+                      icon: Icons.local_shipping_rounded,
+                      iconColor: AppColors.info,
+                      iconBg: AppColors.infoSoft,
+                      title: 'Hình thức nhận hàng',
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment(
+                                value: 'PICKUP',
+                                icon: Icon(Icons.storefront_outlined),
+                                label: Text('Tại cửa hàng'),
+                              ),
+                              ButtonSegment(
+                                value: 'DELIVERY',
+                                icon: Icon(Icons.local_shipping_outlined),
+                                label: Text('Giao tận nơi'),
+                              ),
                             ],
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Phương thức thanh toán',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                  ),
-                            ),
-                            const SizedBox(height: 12),
-                            const ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(Icons.payments_outlined),
-                              title: Text('Tiền mặt'),
-                            ),
-                            const SizedBox(height: 10),
-                            const Text(
-                              'Thanh toán tiền mặt khi nhận hàng.',
-                              style: TextStyle(color: AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Hình thức nhận hàng',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                  ),
-                            ),
-                            const SizedBox(height: 12),
-                            SegmentedButton<String>(
-                              segments: const [
-                                ButtonSegment(
-                                  value: 'PICKUP',
-                                  icon: Icon(Icons.storefront_outlined),
-                                  label: Text('Tại cửa hàng'),
-                                ),
-                                ButtonSegment(
-                                  value: 'DELIVERY',
-                                  icon: Icon(Icons.local_shipping_outlined),
-                                  label: Text('Giao tận nơi'),
-                                ),
-                              ],
-                              selected: {_fulfillmentType},
-                              onSelectionChanged: (selection) {
-                                setState(() {
-                                  _fulfillmentType = selection.first;
-                                });
-                              },
-                            ),
-                            if (_fulfillmentType == 'DELIVERY') ...[
-                              const SizedBox(height: 16),
-                              InkWell(
+                            selected: {_fulfillmentType},
+                            onSelectionChanged: (selection) {
+                              setState(() {
+                                _fulfillmentType = selection.first;
+                              });
+                            },
+                          ),
+                          if (_fulfillmentType == 'DELIVERY') ...[
+                            const SizedBox(height: 14),
+                            Material(
+                              color: AppColors.surfaceMuted,
+                              borderRadius: BorderRadius.circular(14),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
                                 onTap: _selectAddress,
-                                borderRadius: BorderRadius.circular(8),
                                 child: Container(
                                   width: double.infinity,
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: AppColors.surfaceMuted,
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(14),
                                     border: Border.all(
                                       color: AppColors.borderMuted,
                                     ),
                                   ),
                                   child: Row(
                                     children: [
-                                      const Icon(
-                                        Icons.location_on_outlined,
-                                        color: AppColors.primary,
+                                      Container(
+                                        width: 36,
+                                        height: 36,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primarySoft,
+                                          borderRadius: BorderRadius.circular(
+                                            10,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.location_on_outlined,
+                                          color: AppColors.primary,
+                                          size: 20,
+                                        ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: _selectedAddress == null
                                             ? const Text(
@@ -607,22 +627,42 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                                     style: const TextStyle(
                                                       color: AppColors
                                                           .textSecondary,
+                                                      fontSize: 12.5,
                                                     ),
                                                   ),
                                                 ],
                                               ),
                                       ),
-                                      const Icon(Icons.chevron_right),
+                                      const Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: AppColors.textSecondary,
+                                      ),
                                     ],
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 10),
-                              const Row(
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceMuted,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Row(
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceBetween,
                                 children: [
-                                  Text('Phí giao hàng'),
+                                  Text(
+                                    'Phí giao hàng',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   Text(
                                     '30.000 đ',
                                     style: TextStyle(
@@ -632,56 +672,81 @@ class _CheckoutPageState extends State<CheckoutPage> {
                                   ),
                                 ],
                               ),
-                            ],
+                            ),
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    Card(
+                    const SizedBox(height: 16),
+                    _CheckoutSection(
+                      icon: Icons.receipt_long_rounded,
+                      iconColor: AppColors.ink,
+                      iconBg: AppColors.surfaceMuted,
+                      title: 'Tóm tắt đơn hàng',
+                      trailing: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          '$totalQty sản phẩm',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'Tóm tắt đơn hàng',
-                              style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.textPrimary,
-                                  ),
-                            ),
-                          ),
-                          const Divider(height: 1),
-                          ...widget.cart.items.map(
-                            (item) => ListTile(
-                              title: Text(
-                                '${item.variant.product.name} - ${item.variant.variantName}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              subtitle: Text('Số lượng: ${item.quantity}'),
-                              trailing: Text(
-                                _formatMoney(item.lineTotal),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.primary,
-                                ),
+                          for (
+                            var i = 0;
+                            i < widget.cart.items.length;
+                            i++
+                          ) ...[
+                            _OrderSummaryRow(
+                              item: widget.cart.items[i],
+                              priceText: _formatMoney(
+                                widget.cart.items[i].lineTotal,
                               ),
                             ),
-                          ),
+                            if (i < widget.cart.items.length - 1)
+                              const Divider(
+                                height: 1,
+                                indent: 16,
+                                endIndent: 16,
+                              ),
+                          ],
                           if (_voucherQuote != null) ...[
                             const Divider(height: 1),
-                            ListTile(
-                              title: const Text('Giảm giá'),
-                              trailing: Text(
-                                '-${_formatMoney(_discountAmount)}',
-                                style: const TextStyle(
-                                  color: AppColors.success,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              child: Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'Giảm giá',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    '-${_formatMoney(_discountAmount)}',
+                                    style: const TextStyle(
+                                      color: AppColors.success,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -691,73 +756,271 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   ],
                 ),
               ),
-              SafeArea(
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(
-                      top: BorderSide(color: AppColors.borderMuted),
+              Container(
+                decoration: const BoxDecoration(
+                  color: AppColors.surface,
+                  border: Border(top: BorderSide(color: AppColors.borderMuted)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x120F172A),
+                      blurRadius: 16,
+                      offset: Offset(0, -4),
                     ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Color(0x0D0F172A),
-                        blurRadius: 14,
-                        offset: Offset(0, -4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'Tổng cộng',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: AppColors.textSecondary),
-                            ),
-                            Text(
-                              _formatMoney(_payableAmount),
-                              style: Theme.of(context).textTheme.titleLarge
-                                  ?.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                            ),
-                          ],
+                  ],
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'Tổng cộng',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: AppColors.textSecondary),
+                              ),
+                              Text(
+                                _formatMoney(_payableAmount),
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      FilledButton(
-                        onPressed:
-                            _isSubmitting ||
-                                _selectedBranch == null ||
-                                (_fulfillmentType == 'DELIVERY' &&
-                                    _selectedAddress == null)
-                            ? null
-                            : _submitOrder,
-                        child: _isSubmitting
-                            ? const SizedBox(
-                                width: 20,
-                                height: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation(
-                                    AppColors.onPrimary,
-                                  ),
-                                ),
-                              )
-                            : const Text('Đặt hàng'),
-                      ),
-                    ],
+                        SizedBox(
+                          width: 148,
+                          height: 50,
+                          child: FilledButton(
+                            onPressed:
+                                _isSubmitting ||
+                                    _selectedBranch == null ||
+                                    (_fulfillmentType == 'DELIVERY' &&
+                                        _selectedAddress == null)
+                                ? null
+                                : _submitOrder,
+                            child: _isSubmitting
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation(
+                                        AppColors.onPrimary,
+                                      ),
+                                    ),
+                                  )
+                                : const Text('Đặt hàng'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _CheckoutSection extends StatelessWidget {
+  const _CheckoutSection({
+    required this.icon,
+    required this.iconColor,
+    required this.iconBg,
+    required this.title,
+    required this.child,
+    this.trailing,
+    this.padding = EdgeInsets.zero,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final Color iconBg;
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderMuted),
+        boxShadow: AppColors.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: iconBg,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(icon, size: 18, color: iconColor),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                  ?trailing,
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(padding: padding, child: child),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BranchChoiceRow extends StatelessWidget {
+  const _BranchChoiceRow({
+    required this.branch,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Branch branch;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        color: selected ? AppColors.primarySoft.withValues(alpha: 0.65) : null,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_unchecked_rounded,
+              color: selected ? AppColors.primary : AppColors.textSecondary,
+              size: 22,
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    branch.name,
+                    style: TextStyle(
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    branch.address,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrderSummaryRow extends StatelessWidget {
+  const _OrderSummaryRow({required this.item, required this.priceText});
+
+  final CartItem item;
+  final String priceText;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Text(
+              'x${item.quantity}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 11.5,
+                color: AppColors.textPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${item.variant.product.name} - ${item.variant.variantName}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Số lượng: ${item.quantity}',
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            priceText,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              color: AppColors.primary,
+            ),
+          ),
+        ],
       ),
     );
   }

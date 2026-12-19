@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_page_components.dart';
 import '../data/payment_api.dart';
 import '../models/payment.dart';
 import 'momo_payment_page.dart';
@@ -42,24 +43,26 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
           }
           if (snapshot.hasError) {
             final error = snapshot.error;
-            return _PaymentState(
+            return AppStateView(
               icon: Icons.receipt_long_outlined,
               title: 'Không thể tải thanh toán',
               message: error is ApiException
                   ? error.message
                   : 'Vui lòng kiểm tra kết nối và thử lại.',
-              onRetry: _reload,
+              actionLabel: 'Tải lại',
+              onAction: _reload,
             );
           }
 
           final payments = snapshot.data ?? const <Payment>[];
           if (payments.isEmpty) {
-            return _PaymentState(
+            return AppStateView(
               icon: Icons.account_balance_wallet_outlined,
               title: 'Chưa có giao dịch',
               message:
                   'Các giao dịch của đơn hàng và lịch đặt sẽ xuất hiện ở đây.',
-              onRetry: _reload,
+              actionLabel: 'Tải lại',
+              onAction: _reload,
             );
           }
 
@@ -69,28 +72,32 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               itemCount: payments.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 10),
-              itemBuilder: (_, index) => InkWell(
-                onTap:
+              separatorBuilder: (_, _) => const SizedBox(height: 12),
+              itemBuilder: (_, index) {
+                final payment = payments[index];
+                final canContinue =
                     [
-                          'MOMO_SANDBOX',
-                          'VNPAY_SANDBOX',
-                        ].contains(payments[index].provider) &&
-                        payments[index].status != 'PAID'
-                    ? () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                payments[index].provider == 'VNPAY_SANDBOX'
-                                ? VnpayPaymentPage(payment: payments[index])
-                                : MomoPaymentPage(payment: payments[index]),
-                          ),
-                        );
-                        if (mounted) _reload();
-                      }
-                    : null,
-                child: _PaymentCard(payment: payments[index]),
-              ),
+                      'MOMO_SANDBOX',
+                      'VNPAY_SANDBOX',
+                    ].contains(payment.provider) &&
+                    payment.status != 'PAID';
+                return _PaymentCard(
+                  payment: payment,
+                  onTap: canContinue
+                      ? () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  payment.provider == 'VNPAY_SANDBOX'
+                                  ? VnpayPaymentPage(payment: payment)
+                                  : MomoPaymentPage(payment: payment),
+                            ),
+                          );
+                          if (mounted) _reload();
+                        }
+                      : null,
+                );
+              },
             ),
           );
         },
@@ -100,75 +107,153 @@ class _PaymentHistoryPageState extends State<PaymentHistoryPage> {
 }
 
 class _PaymentCard extends StatelessWidget {
-  const _PaymentCard({required this.payment});
+  const _PaymentCard({required this.payment, this.onTap});
 
   final Payment payment;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (payment.status) {
-      'PAID' => AppColors.success,
-      'FAILED' => AppColors.primary,
-      _ => AppColors.warning,
+    final (color, softBg, status) = switch (payment.status) {
+      'PAID' => (AppColors.success, AppColors.successSoft, 'Đã thanh toán'),
+      'FAILED' => (AppColors.primary, AppColors.primarySoft, 'Thất bại'),
+      _ => (AppColors.warning, AppColors.warningSoft, 'Chờ thanh toán'),
     };
-    final status = switch (payment.status) {
-      'PAID' => 'Đã thanh toán',
-      'FAILED' => 'Thất bại',
-      _ => 'Chờ thanh toán',
+    final providerLabel = switch (payment.provider) {
+      'VNPAY_SANDBOX' => 'VNPay Sandbox',
+      'MOMO_SANDBOX' => 'MoMo Sandbox',
+      'CASH' => 'Tiền mặt',
+      _ => payment.provider,
     };
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Icon(Icons.payments_outlined, color: color),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${payment.targetType == 'ORDER' ? 'Đơn hàng' : 'Lịch đặt'} #${payment.targetId}',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
+    final isOrder = payment.targetType == 'ORDER';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderMuted),
+        boxShadow: AppColors.cardShadow,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: softBg,
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    payment.transactionRef ?? 'Giao dịch #${payment.id}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
+                  child: Icon(
+                    isOrder
+                        ? Icons.shopping_bag_outlined
+                        : Icons.sports_tennis_rounded,
+                    color: color,
+                    size: 22,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${isOrder ? 'Đơn hàng' : 'Lịch đặt'} #${payment.targetId}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        payment.transactionRef ?? 'Giao dịch #${payment.id}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: softBg,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              status,
+                              style: TextStyle(
+                                color: color,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.surfaceMuted,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              providerLabel,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      _formatMoney(payment.amount),
+                      style: const TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    payment.provider == 'VNPAY_SANDBOX'
-                        ? '$status · VNPay Sandbox'
-                        : payment.provider == 'MOMO_SANDBOX'
-                        ? '$status · MoMo Sandbox'
-                        : status,
-                    style: TextStyle(color: color, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
+                    if (onTap != null) ...[
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Tiếp tục →',
+                        style: TextStyle(
+                          color: AppColors.info,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
             ),
-            Text(
-              _formatMoney(payment.amount),
-              style: const TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -177,48 +262,5 @@ class _PaymentCard extends StatelessWidget {
   String _formatMoney(String value) {
     final digits = (double.tryParse(value) ?? 0).round().toString();
     return '${digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => '.')} đ';
-  }
-}
-
-class _PaymentState extends StatelessWidget {
-  const _PaymentState({
-    required this.icon,
-    required this.title,
-    required this.message,
-    required this.onRetry,
-  });
-
-  final IconData icon;
-  final String title;
-  final String message;
-  final VoidCallback onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: AppColors.primary),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: onRetry, child: const Text('Tải lại')),
-          ],
-        ),
-      ),
-    );
   }
 }

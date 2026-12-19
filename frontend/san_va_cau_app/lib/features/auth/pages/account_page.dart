@@ -304,103 +304,239 @@ class _ProfileView extends StatelessWidget {
       if (result == true) onEditSuccess();
     }
 
+    String initials(String name) {
+      final parts = name
+          .trim()
+          .split(RegExp(r'\s+'))
+          .where((p) => p.isNotEmpty)
+          .toList();
+      if (parts.isEmpty) return 'SC';
+      if (parts.length == 1) return parts.first[0].toUpperCase();
+      return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+    }
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 128),
       children: [
         Container(
-          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [AppColors.ink, Color(0xFF282E3B)],
+              colors: [AppColors.ink, Color(0xFF232836), Color(0xFF5B161E)],
+              stops: [0.0, 0.62, 1.0],
             ),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(22),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x1E0F172A),
-                blurRadius: 18,
-                offset: Offset(0, 6),
+                color: Color(0x240F172A),
+                blurRadius: 20,
+                offset: Offset(0, 8),
               ),
             ],
           ),
-          child: Row(
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
             children: [
-              Container(
-                padding: const EdgeInsets.all(2.5),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.3),
-                    width: 1.5,
+              Positioned(
+                right: -18,
+                top: -18,
+                child: Transform.rotate(
+                  angle: -0.25,
+                  child: Icon(
+                    Icons.sports_tennis_rounded,
+                    size: 112,
+                    color: Colors.white.withValues(alpha: 0.05),
                   ),
                 ),
-                child: CircleAvatar(
-                  radius: 28,
-                  backgroundColor: AppColors.primarySoft,
-                  backgroundImage:
-                      user.avatarUrl != null && user.avatarUrl!.isNotEmpty
-                      ? NetworkImage(ApiConfig.resolveMediaUrl(user.avatarUrl))
-                      : null,
-                  child: user.avatarUrl == null || user.avatarUrl!.isEmpty
-                      ? const Icon(
-                          Icons.person_rounded,
-                          color: AppColors.primary,
-                          size: 28,
-                        )
-                      : null,
-                ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      user.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      user.email,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.74),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
+                    Row(
                       children: [
-                        _ProfileChip(
-                          icon: Icons.verified_user_outlined,
-                          label: roleLabel,
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(2.5),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white.withValues(alpha: 0.38),
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: CircleAvatar(
+                                radius: 28,
+                                backgroundColor: AppColors.primarySoft,
+                                backgroundImage:
+                                    user.avatarUrl != null &&
+                                        user.avatarUrl!.isNotEmpty
+                                    ? NetworkImage(
+                                        ApiConfig.resolveMediaUrl(
+                                          user.avatarUrl,
+                                        ),
+                                      )
+                                    : null,
+                                child:
+                                    user.avatarUrl == null ||
+                                        user.avatarUrl!.isEmpty
+                                    ? Text(
+                                        initials(user.fullName),
+                                        style: const TextStyle(
+                                          color: AppColors.primary,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 17,
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                            ),
+                            Positioned(
+                              right: 1,
+                              bottom: 1,
+                              child: Container(
+                                width: 13,
+                                height: 13,
+                                decoration: BoxDecoration(
+                                  color: AppColors.success,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: AppColors.ink,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        if (user.phone != null && user.phone!.isNotEmpty)
-                          _ProfileChip(
-                            icon: Icons.phone_outlined,
-                            label: user.phone!,
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                user.fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      color: Colors.white,
+                                    ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                user.email,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.74,
+                                      ),
+                                    ),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  _ProfileChip(
+                                    icon: Icons.verified_user_outlined,
+                                    label: roleLabel,
+                                  ),
+                                  if (user.phone != null &&
+                                      user.phone!.isNotEmpty)
+                                    _ProfileChip(
+                                      icon: Icons.phone_outlined,
+                                      label: user.phone!,
+                                    ),
+                                ],
+                              ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(width: 6),
+                        IconButton.filledTonal(
+                          tooltip: 'Chỉnh sửa hồ sơ',
+                          onPressed: openEditProfile,
+                          icon: const Icon(Icons.edit_outlined, size: 19),
+                          style: IconButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.14,
+                            ),
+                          ),
+                        ),
                       ],
                     ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.1),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          _HeroShortcut(
+                            icon: Icons.calendar_month_rounded,
+                            label: 'Lịch sân',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (context) =>
+                                      const BookingHistoryPage(),
+                                ),
+                              );
+                            },
+                          ),
+                          Container(
+                            width: 1,
+                            height: 22,
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                          _HeroShortcut(
+                            icon: Icons.receipt_long_rounded,
+                            label: 'Đơn hàng',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (context) =>
+                                      const OrderHistoryPage(),
+                                ),
+                              );
+                            },
+                          ),
+                          Container(
+                            width: 1,
+                            height: 22,
+                            color: Colors.white.withValues(alpha: 0.14),
+                          ),
+                          _HeroShortcut(
+                            icon: Icons.favorite_rounded,
+                            label: 'Yêu thích',
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (context) => const FavoritesPage(),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.filledTonal(
-                tooltip: 'Chỉnh sửa hồ sơ',
-                onPressed: openEditProfile,
-                icon: const Icon(Icons.edit_outlined, size: 20),
-                style: IconButton.styleFrom(
-                  foregroundColor: Colors.white,
-                  backgroundColor: Colors.white.withValues(alpha: 0.14),
                 ),
               ),
             ],
@@ -408,28 +544,44 @@ class _ProfileView extends StatelessWidget {
         ),
         if (_isInternalRole(user.role)) ...[
           const SizedBox(height: 16),
-          Card(
-            child: _AccountMenuTile(
-              icon: Icons.admin_panel_settings_outlined,
-              title: 'Quản trị hệ thống',
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) =>
-                        adminDashboardPage ?? const AdminDashboardPage(),
-                  ),
-                );
-              },
+          Container(
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFFF5F5), AppColors.surface],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppColors.primary.withValues(alpha: 0.24),
+              ),
+              boxShadow: AppColors.cardShadow,
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Material(
+              color: Colors.transparent,
+              child: _AccountMenuTile(
+                icon: Icons.admin_panel_settings_outlined,
+                title: 'Quản trị hệ thống',
+                subtitle: 'Mở bảng điều khiển vận hành & thống kê',
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) =>
+                          adminDashboardPage ?? const AdminDashboardPage(),
+                    ),
+                  );
+                },
+              ),
             ),
           ),
         ],
-        const SizedBox(height: 22),
+        const SizedBox(height: 20),
         _AccountMenuGroup(
           title: 'Tài khoản',
           children: [
             _AccountMenuTile(
               icon: Icons.password_outlined,
               title: 'Đổi mật khẩu',
+              subtitle: 'Cập nhật mật khẩu bảo vệ tài khoản',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -441,6 +593,7 @@ class _ProfileView extends StatelessWidget {
             _AccountMenuTile(
               icon: Icons.location_on_outlined,
               title: 'Địa chỉ của tôi',
+              subtitle: 'Quản lý địa chỉ nhận hàng mặc định',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -451,13 +604,14 @@ class _ProfileView extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         _AccountMenuGroup(
           title: 'Hoạt động của tôi',
           children: [
             _AccountMenuTile(
               icon: Icons.calendar_month_outlined,
               title: 'Lịch đặt sân của tôi',
+              subtitle: 'Xem lịch sân, giờ chơi & trạng thái',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -469,6 +623,7 @@ class _ProfileView extends StatelessWidget {
             _AccountMenuTile(
               icon: Icons.receipt_long_outlined,
               title: 'Đơn hàng của tôi',
+              subtitle: 'Theo dõi giao hàng & nhận tại chi nhánh',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -480,6 +635,7 @@ class _ProfileView extends StatelessWidget {
             _AccountMenuTile(
               icon: Icons.payments_outlined,
               title: 'Lịch sử thanh toán',
+              subtitle: 'Giao dịch tiền mặt, VNPAY & MoMo',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -491,23 +647,26 @@ class _ProfileView extends StatelessWidget {
             _AccountMenuTile(
               icon: Icons.rate_review_outlined,
               title: 'Đánh giá của tôi',
+              subtitle: 'Nhận xét sản phẩm & sân đã trải nghiệm',
               onTap: onOpenMyReviews,
             ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         _AccountMenuGroup(
           title: 'Tiện ích',
           children: [
             _AccountMenuTile(
               icon: Icons.notifications_outlined,
               title: 'Thông báo của tôi',
+              subtitle: 'Tin nhắn hệ thống & cập nhật đơn/sân',
               badgeCount: unreadNotificationCount,
               onTap: onOpenNotifications,
             ),
             _AccountMenuTile(
               icon: Icons.favorite_border,
               title: 'Yêu thích của tôi',
+              subtitle: 'Sản phẩm & chi nhánh bạn đã lưu',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -519,6 +678,7 @@ class _ProfileView extends StatelessWidget {
             _AccountMenuTile(
               icon: Icons.forum_outlined,
               title: 'Yêu cầu hỗ trợ',
+              subtitle: 'Gửi phản hồi & trao đổi với hỗ trợ viên',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -530,6 +690,7 @@ class _ProfileView extends StatelessWidget {
             _AccountMenuTile(
               icon: Icons.support_agent_outlined,
               title: 'Trợ giúp & chính sách',
+              subtitle: 'Câu hỏi thường gặp, liên hệ & điều khoản',
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -541,15 +702,16 @@ class _ProfileView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 20),
-        OutlinedButton.icon(
+        FilledButton.tonalIcon(
           onPressed: onLogout,
           icon: const Icon(Icons.logout_rounded),
           label: const Text('Đăng xuất'),
-          style: OutlinedButton.styleFrom(
+          style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
+            backgroundColor: const Color(0xFFFFF1F2),
             foregroundColor: Theme.of(context).colorScheme.error,
             side: BorderSide(
-              color: Theme.of(context).colorScheme.error.withValues(alpha: 0.3),
+              color: Theme.of(context).colorScheme.error.withValues(alpha: 0.2),
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
@@ -565,16 +727,63 @@ bool _isInternalRole(String role) {
   return const {'ADMIN', 'BRANCH_MANAGER', 'STAFF'}.contains(role);
 }
 
+class _HeroShortcut extends StatelessWidget {
+  const _HeroShortcut({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: Colors.white),
+                const SizedBox(height: 3),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AccountMenuTile extends StatelessWidget {
   const _AccountMenuTile({
     required this.icon,
     required this.title,
     required this.onTap,
+    this.subtitle,
     this.badgeCount,
   });
 
   final IconData icon;
   final String title;
+  final String? subtitle;
   final VoidCallback onTap;
   final int? badgeCount;
 
@@ -583,23 +792,35 @@ class _AccountMenuTile extends StatelessWidget {
     final iconColors = _menuColors(icon);
     return ListTile(
       minTileHeight: 62,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
       leading: Container(
-        width: 38,
-        height: 38,
+        width: 40,
+        height: 40,
         decoration: BoxDecoration(
           color: iconColors.$2,
-          borderRadius: BorderRadius.circular(11),
+          borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(icon, color: iconColors.$1, size: 21),
+        child: Icon(icon, color: iconColors.$1, size: 20),
       ),
       title: Text(
         title,
         style: const TextStyle(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
+          fontSize: 14.5,
         ),
       ),
+      subtitle: subtitle == null
+          ? null
+          : Text(
+              subtitle!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11.5,
+              ),
+            ),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -611,10 +832,18 @@ class _AccountMenuTile extends StatelessWidget {
             ),
             const SizedBox(width: 8),
           ],
-          const Icon(
-            Icons.chevron_right,
-            size: 20,
-            color: AppColors.textSecondary,
+          Container(
+            width: 26,
+            height: 26,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceMuted,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
           ),
         ],
       ),
@@ -635,30 +864,47 @@ class _AccountMenuGroup extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 10),
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
-            ),
+          padding: const EdgeInsets.only(left: 2, bottom: 10),
+          child: Row(
+            children: [
+              Container(
+                width: 4,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
           ),
         ),
-        Material(
-          color: AppColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-            side: const BorderSide(color: AppColors.borderMuted),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.borderMuted),
+            boxShadow: AppColors.cardShadow,
           ),
           clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                children[index],
-                if (index < children.length - 1)
-                  const Divider(height: 1, indent: 66),
+          child: Material(
+            color: Colors.transparent,
+            child: Column(
+              children: [
+                for (var index = 0; index < children.length; index++) ...[
+                  children[index],
+                  if (index < children.length - 1)
+                    const Divider(height: 1, indent: 68),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ],
@@ -828,55 +1074,78 @@ class _AuthFormState extends State<_AuthForm> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 140),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 140),
       children: [
-        Center(
-          child: Container(
-            width: 60,
-            height: 60,
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.primary, AppColors.primaryDark],
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.ink, Color(0xFF232836), Color(0xFF5B161E)],
+              stops: [0.0, 0.62, 1.0],
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x200F172A),
+                blurRadius: 16,
+                offset: Offset(0, 6),
               ),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.primary.withValues(alpha: 0.25),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [AppColors.primary, AppColors.primaryDark],
+                  ),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-              ],
-            ),
-            child: Icon(
-              _isRegisterMode
-                  ? Icons.person_add_alt_1_rounded
-                  : Icons.sports_tennis_rounded,
-              color: Colors.white,
-              size: 28,
-            ),
+                child: Icon(
+                  _isRegisterMode
+                      ? Icons.person_add_alt_1_rounded
+                      : Icons.sports_tennis_rounded,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isRegisterMode
+                          ? 'Tạo tài khoản mới'
+                          : 'Chào mừng trở lại',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      _isRegisterMode
+                          ? 'Đăng ký để đặt sân và mua sắm thuận tiện hơn'
+                          : 'Đăng nhập để tiếp tục sử dụng SanVaCau',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 14),
-        Text(
-          _isRegisterMode ? 'Tạo tài khoản mới' : 'Chào mừng trở lại',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-            color: AppColors.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          _isRegisterMode
-              ? 'Đăng ký để đặt sân và mua sắm thuận tiện hơn'
-              : 'Đăng nhập để tiếp tục sử dụng SanVaCau',
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: AppColors.textSecondary, height: 1.4),
-        ),
-        const SizedBox(height: 18),
         Container(
           height: 48,
           padding: const EdgeInsets.all(4),
@@ -906,12 +1175,13 @@ class _AuthFormState extends State<_AuthForm> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Container(
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(18),
             border: Border.all(color: AppColors.borderMuted),
+            boxShadow: AppColors.cardShadow,
           ),
           child: Padding(
             padding: const EdgeInsets.all(16),
