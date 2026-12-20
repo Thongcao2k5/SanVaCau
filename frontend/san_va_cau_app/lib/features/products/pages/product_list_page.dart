@@ -100,7 +100,11 @@ class _ProductListPageState extends State<ProductListPage> {
     setState(() {
       _productsFuture = future;
     });
-    await future;
+    try {
+      await future;
+    } catch (_) {
+      // FutureBuilder renders the error state UI cleanly.
+    }
   }
 
   void _selectCategory(String? categoryId, String? categoryName) {
