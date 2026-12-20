@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { queryJoinedProducts } from "../lib/product-query.js";
 import { prisma } from "../lib/prisma.js";
 
 export const homeRouter = Router();
@@ -15,48 +16,6 @@ const toBannerResponse = (banner: {
   imageUrl: banner.image_url,
   linkUrl: banner.link_url,
   sortOrder: banner.sort_order,
-});
-
-const toProductResponse = (product: {
-  id: bigint;
-  category_id: bigint;
-  brand_id: bigint | null;
-  name: string;
-  description: string | null;
-  image_url: string | null;
-  is_featured: boolean;
-  category: {
-    id: bigint;
-    name: string;
-  };
-  brand: {
-    id: bigint;
-    name: string;
-  } | null;
-  product_variant: Array<{
-    price: {
-      toString(): string;
-    };
-  }>;
-}) => ({
-  id: product.id.toString(),
-  categoryId: product.category_id.toString(),
-  brandId: product.brand_id?.toString() ?? null,
-  name: product.name,
-  description: product.description,
-  imageUrl: product.image_url,
-  minPrice: product.product_variant[0]?.price.toString() ?? null,
-  isFeatured: product.is_featured,
-  category: {
-    id: product.category.id.toString(),
-    name: product.category.name,
-  },
-  brand: product.brand
-    ? {
-        id: product.brand.id.toString(),
-        name: product.brand.name,
-      }
-    : null,
 });
 
 const toNewsResponse = (news: {
@@ -134,46 +93,10 @@ homeRouter.get("/", async (_req, res, next) => {
           sort_order: true,
         },
       }),
-      prisma.product.findMany({
-        where: {
-          is_active: true,
-          is_featured: true,
-        },
-        orderBy: [{ updated_at: "desc" }, { id: "desc" }],
-        take: 8,
-        select: {
-          id: true,
-          category_id: true,
-          brand_id: true,
-          name: true,
-          description: true,
-          image_url: true,
-          is_featured: true,
-          category: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-          brand: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-          product_variant: {
-            where: {
-              is_active: true,
-            },
-            orderBy: {
-              price: "asc",
-            },
-            take: 1,
-            select: {
-              price: true,
-            },
-          },
-        },
+      queryJoinedProducts({
+        featured: true,
+        orderBy: "featured",
+        limit: 8,
       }),
       prisma.news.findMany({
         where: {
@@ -222,7 +145,7 @@ homeRouter.get("/", async (_req, res, next) => {
       success: true,
       data: {
         banners: banners.map(toBannerResponse),
-        featuredProducts: featuredProducts.map(toProductResponse),
+        featuredProducts,
         latestNews: latestNews.map(toNewsResponse),
         branches: branches.map(toBranchResponse),
       },

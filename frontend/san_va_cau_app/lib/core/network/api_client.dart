@@ -10,11 +10,12 @@ import '../constants/api_config.dart';
 class ApiClient {
   ApiClient({http.Client? httpClient, String? baseUrl})
     : baseUrl = baseUrl ?? ApiConfig.baseUrl,
-      _httpClient = httpClient ?? http.Client();
+      _httpClient = httpClient ?? _sharedClient;
 
+  static final http.Client _sharedClient = http.Client();
   final http.Client _httpClient;
   final String baseUrl;
-  static const Duration _requestTimeout = Duration(seconds: 10);
+  static const Duration _requestTimeout = Duration(seconds: 20);
 
   Uri _buildUri(String path, [Map<String, String>? queryParameters]) {
     final normalizedPath = path.startsWith('/') ? path : '/$path';
@@ -48,13 +49,22 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? token,
   }) async {
-    final response = await _httpClient.post(
-      _buildUri(path, queryParameters),
-      headers: _buildHeaders(token),
-      body: jsonEncode(body ?? <String, dynamic>{}),
-    );
+    try {
+      final response = await _httpClient
+          .post(
+            _buildUri(path, queryParameters),
+            headers: _buildHeaders(token),
+            body: jsonEncode(body ?? <String, dynamic>{}),
+          )
+          .timeout(_requestTimeout);
 
-    return _decodeResponse(response);
+      return _decodeResponse(response);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Kết nối mạng quá hạn. Vui lòng thử lại.',
+      );
+    }
   }
 
   Future<Map<String, dynamic>> patch(
@@ -63,13 +73,22 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? token,
   }) async {
-    final response = await _httpClient.patch(
-      _buildUri(path, queryParameters),
-      headers: _buildHeaders(token),
-      body: jsonEncode(body ?? <String, dynamic>{}),
-    );
+    try {
+      final response = await _httpClient
+          .patch(
+            _buildUri(path, queryParameters),
+            headers: _buildHeaders(token),
+            body: jsonEncode(body ?? <String, dynamic>{}),
+          )
+          .timeout(_requestTimeout);
 
-    return _decodeResponse(response);
+      return _decodeResponse(response);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Kết nối mạng quá hạn. Vui lòng thử lại.',
+      );
+    }
   }
 
   Future<Map<String, dynamic>> put(
@@ -78,13 +97,22 @@ class ApiClient {
     Map<String, dynamic>? body,
     String? token,
   }) async {
-    final response = await _httpClient.put(
-      _buildUri(path, queryParameters),
-      headers: _buildHeaders(token),
-      body: jsonEncode(body ?? <String, dynamic>{}),
-    );
+    try {
+      final response = await _httpClient
+          .put(
+            _buildUri(path, queryParameters),
+            headers: _buildHeaders(token),
+            body: jsonEncode(body ?? <String, dynamic>{}),
+          )
+          .timeout(_requestTimeout);
 
-    return _decodeResponse(response);
+      return _decodeResponse(response);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Kết nối mạng quá hạn. Vui lòng thử lại.',
+      );
+    }
   }
 
   Future<Map<String, dynamic>> delete(
@@ -92,12 +120,21 @@ class ApiClient {
     Map<String, String>? queryParameters,
     String? token,
   }) async {
-    final response = await _httpClient.delete(
-      _buildUri(path, queryParameters),
-      headers: _buildHeaders(token),
-    );
+    try {
+      final response = await _httpClient
+          .delete(
+            _buildUri(path, queryParameters),
+            headers: _buildHeaders(token),
+          )
+          .timeout(_requestTimeout);
 
-    return _decodeResponse(response);
+      return _decodeResponse(response);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Kết nối mạng quá hạn. Vui lòng thử lại.',
+      );
+    }
   }
 
   Future<Map<String, dynamic>> postMultipart(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../constants/api_config.dart';
+import '../theme/app_colors.dart';
 
 class AppImage extends StatelessWidget {
   const AppImage({
@@ -39,6 +40,14 @@ class AppImage extends StatelessWidget {
       width: width,
       height: height,
       fit: fit,
+      loadingBuilder: (_, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Container(
+          width: width,
+          height: height,
+          color: AppColors.surfaceMuted,
+        );
+      },
       errorBuilder: (_, _, _) => fallback,
     );
   }

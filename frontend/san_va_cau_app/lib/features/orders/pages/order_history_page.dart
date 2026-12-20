@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../data/order_api.dart';
 import '../models/order.dart';
 import 'order_detail_page.dart';
@@ -43,7 +44,7 @@ class _OrderHistoryPageState extends State<OrderHistoryPage> {
         future: _ordersFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const ListCardsSkeleton(hasLeadingThumb: false);
           }
 
           if (snapshot.hasError) {

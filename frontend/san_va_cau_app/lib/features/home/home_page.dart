@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_skeleton.dart';
 import '../branches/models/branch.dart';
 import '../branches/pages/branch_detail_page.dart';
 import '../search/pages/search_page.dart';
@@ -130,10 +131,7 @@ class _HomePageState extends State<HomePage> {
                 // Data-dependent sections.
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     activeData == null)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 32),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
+                  const HomeDataSkeleton()
                 else if (snapshot.hasError && activeData == null)
                   Padding(
                     padding: const EdgeInsets.only(top: 32),

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { queryJoinedProducts } from "../lib/product-query.js";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 import { requireRole } from "../middleware/role.middleware.js";
@@ -183,23 +184,17 @@ productRouter.get("/", async (req, res, next) => {
 
     const categoryIds = categoryId ? await getActiveCategoryTreeIds(categoryId) : null;
 
-    const products = await prisma.product.findMany({
-      where: {
-        is_active: true,
-        ...(featured !== null ? { is_featured: featured } : {}),
-        ...(categoryIds ? { category_id: { in: categoryIds } } : {}),
-        ...(brandId ? { brand_id: brandId } : {}),
-      },
-      orderBy: {
-        id: "desc",
-      },
-      select: productSelect,
+    const products = await queryJoinedProducts({
+      categoryIds,
+      brandId,
+      featured,
+      orderBy: "latest",
     });
 
     res.json({
       success: true,
       data: {
-        products: products.map(toProductResponse),
+        products,
       },
     });
   } catch (error) {
@@ -219,12 +214,13 @@ productRouter.get("/:id", async (req, res, next) => {
       return;
     }
 
-    const product = await prisma.product.findUnique({
-      where: { id },
-      select: productSelect,
+    const products = await queryJoinedProducts({
+      productId: id,
+      limit: 1,
     });
+    const product = products[0];
 
-    if (!product || !product.is_active) {
+    if (!product) {
       res.status(404).json({
         success: false,
         message: "product not found",
@@ -235,7 +231,7 @@ productRouter.get("/:id", async (req, res, next) => {
     res.json({
       success: true,
       data: {
-        product: toProductResponse(product),
+        product,
       },
     });
   } catch (error) {

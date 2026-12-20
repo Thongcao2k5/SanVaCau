@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/badminton_racket_icon.dart';
 import '../data/booking_api.dart';
 import '../models/booking.dart';
@@ -55,7 +56,7 @@ class _BookingHistoryPageState extends State<BookingHistoryPage> {
           final bookings = snapshot.data ?? const <Booking>[];
           Widget content;
           if (snapshot.connectionState == ConnectionState.waiting) {
-            content = const Center(child: CircularProgressIndicator());
+            content = const ListCardsSkeleton(hasLeadingThumb: false);
           } else if (snapshot.hasError) {
             content = AppStateView(
               icon: Icons.wifi_off_rounded,

@@ -1,8 +1,8 @@
+import { Prisma } from "@prisma/client";
 import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { requireAuth } from "../middleware/auth.middleware.js";
 import { requireRole } from "../middleware/role.middleware.js";
-import { Prisma } from "@prisma/client";
 
 export const cartRouter = Router();
 
@@ -10,107 +10,142 @@ const parseBigIntId = (value: string | string[] | undefined | null) => {
   return typeof value === "string" && /^\d+$/.test(value) ? BigInt(value) : null;
 };
 
-const cartInclude = {
-  cart_item: {
-    include: {
-      product_variant: {
-        include: {
+interface CartJoinRow {
+  cart_id: bigint;
+  customer_id: bigint;
+  updated_at: Date;
+  item_id: bigint | null;
+  product_variant_id: bigint | null;
+  quantity: number | null;
+  sku: string | null;
+  variant_name: string | null;
+  price: Prisma.Decimal | string | number | null;
+  variant_image_url: string | null;
+  product_id: bigint | null;
+  product_name: string | null;
+  product_image_url: string | null;
+  category_id: bigint | null;
+  category_name: string | null;
+  brand_id: bigint | null;
+  brand_name: string | null;
+}
+
+const formatJoinedCartRows = (rows: CartJoinRow[]) => {
+  const first = rows[0];
+  let totalAmount = 0;
+  const items = rows
+    .filter((row) => row.item_id !== null && row.product_variant_id !== null && row.product_id !== null)
+    .map((row) => {
+      const qty = row.quantity ?? 0;
+      const unitPrice = Number(row.price ?? 0);
+      const lineTotal = unitPrice * qty;
+      totalAmount += lineTotal;
+
+      return {
+        id: row.item_id!.toString(),
+        productVariantId: row.product_variant_id!.toString(),
+        quantity: qty,
+        unitPrice: unitPrice.toString(),
+        lineTotal: lineTotal.toString(),
+        variant: {
+          id: row.product_variant_id!.toString(),
+          sku: row.sku ?? "",
+          variantName: row.variant_name ?? "",
+          price: unitPrice.toString(),
+          imageUrl: row.variant_image_url,
           product: {
-            include: {
-              category: true,
-              brand: true,
-            },
+            id: row.product_id!.toString(),
+            name: row.product_name ?? "",
+            imageUrl: row.product_image_url,
+            category:
+              row.category_id !== null
+                ? {
+                    id: row.category_id.toString(),
+                    name: row.category_name ?? "",
+                  }
+                : null,
+            brand:
+              row.brand_id !== null
+                ? {
+                    id: row.brand_id.toString(),
+                    name: row.brand_name ?? "",
+                  }
+                : null,
           },
         },
-      },
-    },
-  },
-} satisfies Prisma.cartInclude;
-
-type CartWithDetails = Prisma.cartGetPayload<{ include: typeof cartInclude }>;
-
-const toCartResponse = (cart: CartWithDetails) => {
-  let totalAmount = 0;
-  const items = cart.cart_item.map((item) => {
-    const unitPrice = Number(item.product_variant.price);
-    const lineTotal = unitPrice * item.quantity;
-    totalAmount += lineTotal;
-
-    return {
-      id: item.id.toString(),
-      productVariantId: item.product_variant_id.toString(),
-      quantity: item.quantity,
-      unitPrice: unitPrice.toString(),
-      lineTotal: lineTotal.toString(),
-      variant: {
-        id: item.product_variant.id.toString(),
-        sku: item.product_variant.sku,
-        variantName: item.product_variant.variant_name,
-        price: unitPrice.toString(),
-        imageUrl: item.product_variant.image_url,
-        product: {
-          id: item.product_variant.product.id.toString(),
-          name: item.product_variant.product.name,
-          imageUrl: item.product_variant.product.image_url,
-          category: item.product_variant.product.category
-            ? {
-                id: item.product_variant.product.category.id.toString(),
-                name: item.product_variant.product.category.name,
-              }
-            : null,
-          brand: item.product_variant.product.brand
-            ? {
-                id: item.product_variant.product.brand.id.toString(),
-                name: item.product_variant.product.brand.name,
-              }
-            : null,
-        },
-      },
-    };
-  });
+      };
+    });
 
   return {
-    id: cart.id.toString(),
-    customerId: cart.customer_id.toString(),
-    updatedAt: cart.updated_at.toISOString(),
-    items: items,
+    id: first.cart_id.toString(),
+    customerId: first.customer_id.toString(),
+    updatedAt: first.updated_at.toISOString(),
+    items,
     totalAmount: totalAmount.toString(),
   };
 };
 
-const getOrCreateCart = async (customerId: bigint) => {
-  let cart = await prisma.cart.findUnique({
-    where: { customer_id: customerId },
-    include: cartInclude,
-  });
+/**
+ * Fetches the full cart payload in a single JOIN round-trip instead of nested Prisma includes.
+ */
+const fetchCartResponse = async (customerId: bigint) => {
+  const rows = await prisma.$queryRaw<CartJoinRow[]>`
+    SELECT
+      c.id AS cart_id,
+      c.customer_id,
+      c.updated_at,
+      ci.id AS item_id,
+      ci.product_variant_id,
+      ci.quantity,
+      pv.sku,
+      pv.variant_name,
+      pv.price,
+      pv.image_url AS variant_image_url,
+      p.id AS product_id,
+      p.name AS product_name,
+      p.image_url AS product_image_url,
+      cat.id AS category_id,
+      cat.name AS category_name,
+      b.id AS brand_id,
+      b.name AS brand_name
+    FROM cart c
+    LEFT JOIN cart_item ci ON ci.cart_id = c.id
+    LEFT JOIN product_variant pv ON pv.id = ci.product_variant_id
+    LEFT JOIN product p ON p.id = pv.product_id
+    LEFT JOIN category cat ON cat.id = p.category_id
+    LEFT JOIN brand b ON b.id = p.brand_id
+    WHERE c.customer_id = ${customerId}
+    ORDER BY ci.id ASC
+  `;
 
-  if (!cart) {
-    cart = await prisma.cart.create({
-      data: { customer_id: customerId },
-      include: cartInclude,
-    });
+  if (rows.length > 0) {
+    return formatJoinedCartRows(rows);
   }
 
-  return cart;
-};
-
-const getAvailableInventory = async (productVariantId: bigint) => {
-  const inventory = await prisma.inventory.findUnique({
-    where: { product_variant_id: productVariantId },
-    select: { quantity: true },
+  const created = await prisma.cart.upsert({
+    where: { customer_id: customerId },
+    update: {},
+    create: { customer_id: customerId },
+    select: { id: true, customer_id: true, updated_at: true },
   });
 
-  return inventory?.quantity ?? 0;
+  return {
+    id: created.id.toString(),
+    customerId: created.customer_id.toString(),
+    updatedAt: created.updated_at.toISOString(),
+    items: [],
+    totalAmount: "0",
+  };
 };
 
 // GET /api/cart
 cartRouter.get("/", requireAuth, requireRole("CUSTOMER"), async (req, res, next) => {
   try {
     const customerId = BigInt(req.user!.id);
-    const cart = await getOrCreateCart(customerId);
+    const cart = await fetchCartResponse(customerId);
     res.json({
       success: true,
-      data: { cart: toCartResponse(cart) },
+      data: { cart },
     });
   } catch (error) {
     next(error);
@@ -133,25 +168,62 @@ cartRouter.post("/items", requireAuth, requireRole("CUSTOMER"), async (req, res,
       return;
     }
 
-    const variant = await prisma.product_variant.findUnique({
-      where: { id: productVariantId },
-      include: { product: true },
-    });
+    const [variantRows, cartItemRows] = await Promise.all([
+      prisma.$queryRaw<
+        Array<{ variant_active: boolean; product_active: boolean; stock: number | null }>
+      >`
+        SELECT
+          pv.is_active AS variant_active,
+          p.is_active AS product_active,
+          inv.quantity AS stock
+        FROM product_variant pv
+        INNER JOIN product p ON p.id = pv.product_id
+        LEFT JOIN inventory inv ON inv.product_variant_id = pv.id
+        WHERE pv.id = ${productVariantId}
+        LIMIT 1
+      `,
+      prisma.$queryRaw<
+        Array<{ cart_id: bigint; item_id: bigint | null; item_quantity: number | null }>
+      >`
+        SELECT
+          c.id AS cart_id,
+          ci.id AS item_id,
+          ci.quantity AS item_quantity
+        FROM cart c
+        LEFT JOIN cart_item ci
+          ON ci.cart_id = c.id AND ci.product_variant_id = ${productVariantId}
+        WHERE c.customer_id = ${customerId}
+        LIMIT 1
+      `,
+    ]);
 
-    if (!variant || !variant.is_active || !variant.product.is_active) {
+    const variantInfo = variantRows[0];
+    if (!variantInfo || !variantInfo.variant_active || !variantInfo.product_active) {
       res.status(400).json({ success: false, message: "product variant is not available" });
       return;
     }
 
-    const availableQuantity = await getAvailableInventory(productVariantId);
+    const availableQuantity = variantInfo.stock ?? 0;
     if (availableQuantity <= 0) {
       res.status(400).json({ success: false, message: "product variant is out of stock" });
       return;
     }
 
-    const cart = await getOrCreateCart(customerId);
-    const existingItem = cart.cart_item.find((item) => item.product_variant_id === productVariantId);
-    const currentQuantity = existingItem ? existingItem.quantity : 0;
+    let cartId = cartItemRows[0]?.cart_id;
+    if (!cartId) {
+      const createdCart = await prisma.cart.upsert({
+        where: { customer_id: customerId },
+        update: {},
+        create: { customer_id: customerId },
+        select: { id: true },
+      });
+      cartId = createdCart.id;
+    }
+
+    const existingItem = cartItemRows[0]?.item_id
+      ? { id: cartItemRows[0].item_id, quantity: cartItemRows[0].item_quantity ?? 0 }
+      : null;
+    const currentQuantity = existingItem?.quantity ?? 0;
     const finalQuantity = currentQuantity + quantity;
 
     if (finalQuantity > availableQuantity) {
@@ -162,32 +234,37 @@ cartRouter.post("/items", requireAuth, requireRole("CUSTOMER"), async (req, res,
       return;
     }
 
-    await prisma.$transaction(async (tx) => {
-      if (existingItem) {
-        await tx.cart_item.update({
-          where: { id: existingItem.id },
-          data: { quantity: finalQuantity },
-        });
-      } else {
-        await tx.cart_item.create({
-          data: {
-            cart_id: cart.id,
-            product_variant_id: productVariantId,
-            quantity: quantity,
-          },
-        });
-      }
-      await tx.cart.update({
-        where: { id: cart.id },
+    await Promise.all([
+      existingItem
+        ? prisma.cart_item.update({
+            where: { id: existingItem.id },
+            data: { quantity: finalQuantity },
+          })
+        : prisma.cart_item.upsert({
+            where: {
+              cart_id_product_variant_id: {
+                cart_id: cartId,
+                product_variant_id: productVariantId,
+              },
+            },
+            update: { quantity: { increment: quantity } },
+            create: {
+              cart_id: cartId,
+              product_variant_id: productVariantId,
+              quantity,
+            },
+          }),
+      prisma.cart.update({
+        where: { id: cartId },
         data: { updated_at: new Date() },
-      });
-    });
+      }),
+    ]);
 
-    const updatedCart = await getOrCreateCart(customerId);
+    const updatedCart = await fetchCartResponse(customerId);
     res.status(200).json({
       success: true,
       message: "Item added to cart",
-      data: { cart: toCartResponse(updatedCart) },
+      data: { cart: updatedCart },
     });
   } catch (error) {
     next(error);
@@ -210,15 +287,27 @@ cartRouter.patch("/items/:id", requireAuth, requireRole("CUSTOMER"), async (req,
       return;
     }
 
-    const cart = await getOrCreateCart(customerId);
-    const existingItem = cart.cart_item.find((item) => item.id === itemId);
+    const rows = await prisma.$queryRaw<
+      Array<{ cart_id: bigint; item_id: bigint; stock: number | null }>
+    >`
+      SELECT
+        c.id AS cart_id,
+        ci.id AS item_id,
+        inv.quantity AS stock
+      FROM cart_item ci
+      INNER JOIN cart c ON c.id = ci.cart_id
+      LEFT JOIN inventory inv ON inv.product_variant_id = ci.product_variant_id
+      WHERE ci.id = ${itemId} AND c.customer_id = ${customerId}
+      LIMIT 1
+    `;
 
-    if (!existingItem) {
+    const target = rows[0];
+    if (!target) {
       res.status(404).json({ success: false, message: "Item not found in your cart" });
       return;
     }
 
-    const availableQuantity = await getAvailableInventory(existingItem.product_variant_id);
+    const availableQuantity = target.stock ?? 0;
     if (quantity > availableQuantity) {
       res.status(400).json({
         success: false,
@@ -227,22 +316,22 @@ cartRouter.patch("/items/:id", requireAuth, requireRole("CUSTOMER"), async (req,
       return;
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.cart_item.update({
-        where: { id: existingItem.id },
+    await Promise.all([
+      prisma.cart_item.update({
+        where: { id: target.item_id },
         data: { quantity },
-      });
-      await tx.cart.update({
-        where: { id: cart.id },
+      }),
+      prisma.cart.update({
+        where: { id: target.cart_id },
         data: { updated_at: new Date() },
-      });
-    });
+      }),
+    ]);
 
-    const updatedCart = await getOrCreateCart(customerId);
+    const updatedCart = await fetchCartResponse(customerId);
     res.json({
       success: true,
       message: "Cart item updated",
-      data: { cart: toCartResponse(updatedCart) },
+      data: { cart: updatedCart },
     });
   } catch (error) {
     next(error);
@@ -260,29 +349,28 @@ cartRouter.delete("/items/:id", requireAuth, requireRole("CUSTOMER"), async (req
       return;
     }
 
-    const cart = await getOrCreateCart(customerId);
-    const existingItem = cart.cart_item.find((item) => item.id === itemId);
+    const deleted = await prisma.cart_item.deleteMany({
+      where: {
+        id: itemId,
+        cart: { customer_id: customerId },
+      },
+    });
 
-    if (!existingItem) {
+    if (deleted.count === 0) {
       res.status(404).json({ success: false, message: "Item not found in your cart" });
       return;
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.cart_item.delete({
-        where: { id: existingItem.id },
-      });
-      await tx.cart.update({
-        where: { id: cart.id },
-        data: { updated_at: new Date() },
-      });
+    await prisma.cart.update({
+      where: { customer_id: customerId },
+      data: { updated_at: new Date() },
     });
 
-    const updatedCart = await getOrCreateCart(customerId);
+    const updatedCart = await fetchCartResponse(customerId);
     res.json({
       success: true,
       message: "Cart item removed",
-      data: { cart: toCartResponse(updatedCart) },
+      data: { cart: updatedCart },
     });
   } catch (error) {
     next(error);
@@ -293,23 +381,21 @@ cartRouter.delete("/items/:id", requireAuth, requireRole("CUSTOMER"), async (req
 cartRouter.delete("/", requireAuth, requireRole("CUSTOMER"), async (req, res, next) => {
   try {
     const customerId = BigInt(req.user!.id);
-    const cart = await getOrCreateCart(customerId);
 
-    await prisma.$transaction(async (tx) => {
-      await tx.cart_item.deleteMany({
-        where: { cart_id: cart.id },
-      });
-      await tx.cart.update({
-        where: { id: cart.id },
-        data: { updated_at: new Date() },
-      });
+    await prisma.cart_item.deleteMany({
+      where: { cart: { customer_id: customerId } },
     });
 
-    const updatedCart = await getOrCreateCart(customerId);
+    await prisma.cart.updateMany({
+      where: { customer_id: customerId },
+      data: { updated_at: new Date() },
+    });
+
+    const updatedCart = await fetchCartResponse(customerId);
     res.json({
       success: true,
       message: "Cart cleared",
-      data: { cart: toCartResponse(updatedCart) },
+      data: { cart: updatedCart },
     });
   } catch (error) {
     next(error);

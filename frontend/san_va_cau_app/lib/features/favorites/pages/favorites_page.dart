@@ -4,6 +4,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../products/pages/product_detail_page.dart';
 import '../data/favorite_api.dart';
 import '../models/favorite_item.dart';
@@ -56,7 +57,7 @@ class _FavoritesPageState extends State<FavoritesPage> {
                   future: _favoritesFuture,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: CircularProgressIndicator());
+                      return const ListCardsSkeleton();
                     }
 
                     if (snapshot.hasError) {

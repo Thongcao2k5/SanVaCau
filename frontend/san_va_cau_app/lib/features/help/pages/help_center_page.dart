@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../data/help_api.dart';
 import '../models/help_content.dart';
 import 'contact_page.dart';
@@ -57,7 +58,10 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           final cached = _cachedContent;
           if (snapshot.connectionState == ConnectionState.waiting &&
               cached == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const ListCardsSkeleton(
+              itemCount: 4,
+              hasLeadingThumb: false,
+            );
           }
 
           if (snapshot.hasError && cached == null) {

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../booking/models/court.dart';
 import '../../booking/pages/court_detail_page.dart';
 import '../../news/pages/news_detail_page.dart';
@@ -281,7 +282,7 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildContent() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const ListCardsSkeleton();
     }
 
     if (_error != null) {

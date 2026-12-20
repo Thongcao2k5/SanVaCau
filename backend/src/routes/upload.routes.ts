@@ -13,6 +13,34 @@ import {
 export const uploadRouter = Router();
 export const mediaRouter = Router();
 
+interface CachedMediaEntry {
+  mimeType: string;
+  sizeBytes: number;
+  buffer: Buffer;
+}
+
+const MAX_MEDIA_CACHE_BYTES = 16 * 1024 * 1024;
+const mediaMemoryCache = new Map<string, CachedMediaEntry>();
+let mediaCacheTotalBytes = 0;
+
+const setCachedMedia = (filename: string, entry: CachedMediaEntry) => {
+  if (entry.sizeBytes > MAX_MEDIA_CACHE_BYTES / 2) return;
+  const existing = mediaMemoryCache.get(filename);
+  if (existing) {
+    mediaCacheTotalBytes -= existing.sizeBytes;
+    mediaMemoryCache.delete(filename);
+  }
+  while (mediaCacheTotalBytes + entry.sizeBytes > MAX_MEDIA_CACHE_BYTES) {
+    const oldestKey = mediaMemoryCache.keys().next().value;
+    if (!oldestKey) break;
+    const evicted = mediaMemoryCache.get(oldestKey);
+    if (evicted) mediaCacheTotalBytes -= evicted.sizeBytes;
+    mediaMemoryCache.delete(oldestKey);
+  }
+  mediaMemoryCache.set(filename, entry);
+  mediaCacheTotalBytes += entry.sizeBytes;
+};
+
 const allowedMimeTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 const upload = multer({
@@ -178,6 +206,15 @@ mediaRouter.get("/images/:filename", async (req, res, next) => {
       return;
     }
 
+    const cached = mediaMemoryCache.get(filename);
+    if (cached) {
+      res.setHeader("Content-Type", cached.mimeType);
+      res.setHeader("Content-Length", String(cached.sizeBytes));
+      res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+      res.send(cached.buffer);
+      return;
+    }
+
     const media = await prisma.media_file.findUnique({
       where: { filename },
       select: {
@@ -192,10 +229,17 @@ mediaRouter.get("/images/:filename", async (req, res, next) => {
       return;
     }
 
+    const buffer = Buffer.from(media.data);
+    setCachedMedia(filename, {
+      mimeType: media.mime_type,
+      sizeBytes: media.size_bytes,
+      buffer,
+    });
+
     res.setHeader("Content-Type", media.mime_type);
     res.setHeader("Content-Length", String(media.size_bytes));
     res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
-    res.send(Buffer.from(media.data));
+    res.send(buffer);
   } catch (error) {
     next(error);
   }

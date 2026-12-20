@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../branches/data/branch_api.dart';
 import '../../branches/models/branch.dart';
 import '../data/racket_service_api.dart';
@@ -86,7 +87,7 @@ class _RacketServicePageState extends State<RacketServicePage> {
         future: _dataFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const ListCardsSkeleton(itemCount: 4);
           }
           if (snapshot.hasError) {
             final error = snapshot.error;

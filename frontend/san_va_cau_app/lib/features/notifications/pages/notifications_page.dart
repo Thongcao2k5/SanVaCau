@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../booking/data/booking_api.dart';
 import '../../booking/models/booking.dart';
 import '../../booking/pages/booking_detail_page.dart';
@@ -210,7 +211,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const ListCardsSkeleton(hasLeadingThumb: false);
     }
 
     if (_error != null) {

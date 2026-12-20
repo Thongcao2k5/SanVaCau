@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/network/api_client.dart';
 import '../../../core/constants/api_config.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/badminton_racket_icon.dart';
 import '../../admin/pages/admin_dashboard_page.dart';
 import '../../addresses/pages/address_list_page.dart';
@@ -226,7 +227,10 @@ class _AccountPageState extends State<AccountPage> {
 
           if (snapshot.connectionState == ConnectionState.waiting &&
               activeUser == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const ListCardsSkeleton(
+              itemCount: 4,
+              hasLeadingThumb: false,
+            );
           }
 
           if (activeUser != null) {

@@ -4,6 +4,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../addresses/data/vietnam_address_api.dart';
 import '../../addresses/models/customer_address.dart';
 import '../../addresses/widgets/vietnam_administrative_picker.dart';
@@ -396,7 +397,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
           final cached = _cachedBranches;
           if (snapshot.connectionState == ConnectionState.waiting &&
               cached == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const ListCardsSkeleton(
+              itemCount: 3,
+              hasLeadingThumb: false,
+            );
           }
 
           if (snapshot.hasError && cached == null) {

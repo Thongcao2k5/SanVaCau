@@ -1,4 +1,5 @@
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/widgets/badminton_racket_icon.dart';
 
 import 'package:flutter/material.dart';
@@ -468,7 +469,7 @@ class _BookingPageState extends State<BookingPage> {
       future: _branchesFuture,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const BookingBranchesSkeleton();
         }
         if (snapshot.hasError) {
           return _error(
@@ -751,9 +752,7 @@ class _BookingPageState extends State<BookingPage> {
               future: _scheduleFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
+                  return const BookingTimelineSkeleton();
                 }
                 if (snapshot.hasError) {
                   return _error('Không thể tải lịch sân', _refresh);

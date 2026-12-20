@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../data/address_api.dart';
 import '../models/customer_address.dart';
 import 'address_form_page.dart';
@@ -147,7 +148,10 @@ class _AddressListPageState extends State<AddressListPage> {
                 final cached = _cachedAddresses;
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     cached == null) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const ListCardsSkeleton(
+                    itemCount: 3,
+                    hasLeadingThumb: false,
+                  );
                 }
                 if (snapshot.hasError) {
                   final error = snapshot.error;

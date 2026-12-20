@@ -14,6 +14,7 @@ import '../models/product.dart';
 import '../models/product_variant.dart';
 import '../../cart/pages/cart_page.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 
 class _ProductDetailData {
   _ProductDetailData(this.product, this.variants);
@@ -662,7 +663,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                 isWaiting: true,
               );
             }
-            return const Center(child: CircularProgressIndicator());
+            return const ProductDetailSkeleton();
           }
 
           if (snapshot.hasError && !snapshot.hasData) {

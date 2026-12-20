@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../data/news_api.dart';
 import '../models/news_article.dart';
 
@@ -46,7 +47,7 @@ class _NewsDetailPageState extends State<NewsDetailPage> {
         future: _newsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const DetailPageSkeleton();
           }
 
           if (snapshot.hasError) {

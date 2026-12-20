@@ -10,6 +10,8 @@ class ProductApi {
       _tokenStorage = tokenStorage ?? TokenStorage();
 
   static const String _cacheKey = 'products_list';
+  final Map<String, ({DateTime cachedAt, List<ProductVariant> variants})>
+  _variantCache = {};
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
 
@@ -58,16 +60,23 @@ class ProductApi {
   }
 
   Future<List<ProductVariant>> getProductVariants(String productId) async {
+    final cached = _variantCache[productId];
+    if (cached != null &&
+        DateTime.now().difference(cached.cachedAt) <
+            const Duration(seconds: 60)) {
+      return cached.variants;
+    }
     final response = await _apiClient.get(
       '/product-variants',
       queryParameters: {'productId': productId},
     );
     final data = response['data'] as Map<String, dynamic>? ?? {};
-    final variants = data['variants'] as List<dynamic>? ?? [];
-    return variants
+    final variants = (data['variants'] as List<dynamic>? ?? [])
         .whereType<Map<String, dynamic>>()
         .map(ProductVariant.fromJson)
         .toList();
+    _variantCache[productId] = (cachedAt: DateTime.now(), variants: variants);
+    return variants;
   }
 
   Future<List<ProductCategory>> getCategories() async {

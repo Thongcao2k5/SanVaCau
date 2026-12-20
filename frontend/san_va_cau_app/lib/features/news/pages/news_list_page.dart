@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../data/news_api.dart';
 import '../models/news_article.dart';
 import 'news_detail_page.dart';
@@ -40,7 +41,7 @@ class _NewsListPageState extends State<NewsListPage> {
         future: _newsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const ListCardsSkeleton(itemCount: 4);
           }
 
           if (snapshot.hasError) {

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../cart/data/cart_api.dart';
 import '../../cart/pages/cart_page.dart';
 import '../../cart/widgets/cart_badge.dart';
@@ -519,9 +520,7 @@ class _ProductListPageState extends State<ProductListPage> {
                 final cached = _categoryId == null ? _cachedProducts : null;
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     cached == null) {
-                  return const Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  );
+                  return const ProductGridSkeleton();
                 }
 
                 if (snapshot.hasError && cached == null) {

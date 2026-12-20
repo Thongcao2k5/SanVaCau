@@ -1,5 +1,6 @@
 import '../data/cart_updates.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../../core/constants/api_config.dart';
 
 import 'dart:async';
@@ -26,7 +27,7 @@ class _CartPageState extends State<CartPage> {
   late final CartApi _cartApi;
   late Future<Cart> _cartFuture;
   Cart? _cachedCart;
-  bool _isUpdating = false;
+  final _pendingItemIds = <String>{};
   final _selected = <String>{};
   final _dismissedItemIds = <String>{};
   final _itemKeyVersions = <String, int>{};
@@ -85,9 +86,54 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
-  Future<void> _updateQuantity(CartItem item, int quantity) async {
-    if (_isUpdating) return;
-    setState(() => _isUpdating = true);
+  Cart _buildOptimisticQuantityCart(
+    Cart baseCart,
+    CartItem target,
+    int quantity,
+  ) {
+    final updatedItems = quantity <= 0
+        ? baseCart.items.where((i) => i.id != target.id).toList()
+        : baseCart.items
+              .map(
+                (i) => i.id == target.id
+                    ? CartItem(
+                        id: i.id,
+                        productVariantId: i.productVariantId,
+                        quantity: quantity,
+                        unitPrice: i.unitPrice,
+                        lineTotal: i.unitPrice * quantity,
+                        variant: i.variant,
+                      )
+                    : i,
+              )
+              .toList();
+    return Cart(
+      id: baseCart.id,
+      customerId: baseCart.customerId,
+      items: updatedItems,
+      totalAmount: updatedItems.fold<double>(0, (s, i) => s + i.lineTotal),
+    );
+  }
+
+  Future<void> _updateQuantity(
+    Cart currentCart,
+    CartItem item,
+    int quantity,
+  ) async {
+    if (_pendingItemIds.contains(item.id)) return;
+    final optimisticCart = _buildOptimisticQuantityCart(
+      currentCart,
+      item,
+      quantity,
+    );
+    setState(() {
+      _pendingItemIds.add(item.id);
+      _selected.retainAll(optimisticCart.items.map((i) => i.id));
+      _cartFuture = Future.value(optimisticCart);
+    });
+    _notifySelectionChanged();
+    CartUpdates.publish(optimisticCart, changed: true);
+
     try {
       final cart = quantity <= 0
           ? await _cartApi.removeItem(item.id)
@@ -100,7 +146,13 @@ class _CartPageState extends State<CartPage> {
         _notifySelectionChanged();
       }
     } catch (error) {
+      CartUpdates.publish(currentCart, changed: true);
       if (mounted) {
+        setState(() {
+          _selected.retainAll(currentCart.items.map((i) => i.id));
+          _cartFuture = Future.value(currentCart);
+        });
+        _notifySelectionChanged();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
@@ -112,16 +164,20 @@ class _CartPageState extends State<CartPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isUpdating = false);
+      if (mounted) setState(() => _pendingItemIds.remove(item.id));
     }
   }
 
   void _dismissAndRemoveItem(CartItem item, Cart currentCart) {
     final wasSelected = _selected.contains(item.id);
+    final optimisticCart = _buildOptimisticQuantityCart(currentCart, item, 0);
     _updateSelection(() {
       _selected.remove(item.id);
       _dismissedItemIds.add(item.id);
+      _pendingItemIds.add(item.id);
+      _cartFuture = Future.value(optimisticCart);
     });
+    CartUpdates.publish(optimisticCart, changed: true);
     unawaited(_removeWithUndo(item, currentCart, wasSelected: wasSelected));
   }
 
@@ -130,13 +186,20 @@ class _CartPageState extends State<CartPage> {
     Cart currentCart, {
     required bool wasSelected,
   }) async {
-    if (_isUpdating) return;
-    setState(() => _isUpdating = true);
+    VoidCallback? dismissNotice;
+    final deleteFuture = _cartApi.removeItem(item.id);
+    final undoFuture = _showUndoNotice(
+      onReady: (dismiss) {
+        dismissNotice = dismiss;
+      },
+    );
 
     late final Cart deletedCart;
     try {
-      deletedCart = await _cartApi.removeItem(item.id);
+      deletedCart = await deleteFuture;
     } catch (error) {
+      dismissNotice?.call();
+      CartUpdates.publish(currentCart, changed: true);
       if (!mounted) return;
       setState(() {
         if (wasSelected) _selected.add(item.id);
@@ -146,8 +209,8 @@ class _CartPageState extends State<CartPage> {
           ifAbsent: () => 1,
         );
         _dismissedItemIds.remove(item.id);
+        _pendingItemIds.remove(item.id);
         _cartFuture = Future.value(currentCart);
-        _isUpdating = false;
       });
       _notifySelectionChanged();
       ScaffoldMessenger.of(context).showSnackBar(
@@ -162,14 +225,14 @@ class _CartPageState extends State<CartPage> {
 
     if (!mounted) return;
     setState(() {
+      _pendingItemIds.remove(item.id);
       _cartFuture = Future.value(deletedCart);
-      _isUpdating = false;
     });
 
-    final shouldUndo = await _showUndoNotice();
+    final shouldUndo = await undoFuture;
     if (!shouldUndo || !mounted) return;
 
-    setState(() => _isUpdating = true);
+    setState(() => _pendingItemIds.add(item.id));
     try {
       final restored = await _cartApi.addItem(
         productVariantId: item.productVariantId,
@@ -211,11 +274,11 @@ class _CartPageState extends State<CartPage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _isUpdating = false);
+      if (mounted) setState(() => _pendingItemIds.remove(item.id));
     }
   }
 
-  Future<bool> _showUndoNotice() {
+  Future<bool> _showUndoNotice({void Function(VoidCallback dismiss)? onReady}) {
     final completer = Completer<bool>();
     final overlay = Overlay.of(context);
     late OverlayEntry entry;
@@ -229,6 +292,8 @@ class _CartPageState extends State<CartPage> {
       entry.remove();
       completer.complete(undo);
     }
+
+    onReady?.call(() => close(false));
 
     entry = OverlayEntry(
       builder: (overlayContext) {
@@ -306,7 +371,7 @@ class _CartPageState extends State<CartPage> {
   }
 
   void _toggleSelectAll(List<CartItem> visibleItems, bool selectAll) {
-    if (_isUpdating) return;
+    if (_pendingItemIds.isNotEmpty) return;
     _updateSelection(() {
       _selected.clear();
       if (selectAll) {
@@ -341,7 +406,7 @@ class _CartPageState extends State<CartPage> {
                 return const SizedBox.shrink();
               }
 
-              final busy = _isUpdating;
+              final busy = _pendingItemIds.isNotEmpty;
               final allSelected = visibleItems.every(
                 (item) => _selected.contains(item.id),
               );
@@ -404,7 +469,7 @@ class _CartPageState extends State<CartPage> {
           if (snapshot.connectionState == ConnectionState.waiting &&
               !snapshot.hasData &&
               cached == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const CartListSkeleton();
           }
 
           if (snapshot.hasError) {
@@ -466,12 +531,13 @@ class _CartPageState extends State<CartPage> {
                         const SizedBox(height: 12),
                     itemBuilder: (context, index) {
                       final item = visibleItems[index];
+                      final isItemBusy = _pendingItemIds.contains(item.id);
 
                       return Dismissible(
                         key: ValueKey(
                           '${item.id}:${_itemKeyVersions[item.id] ?? 0}',
                         ),
-                        direction: _isUpdating
+                        direction: isItemBusy
                             ? DismissDirection.none
                             : DismissDirection.endToStart,
                         dismissThresholds: const {
@@ -480,7 +546,7 @@ class _CartPageState extends State<CartPage> {
                         onDismissed: (_) => _dismissAndRemoveItem(item, cart),
                         background: const _DeleteBackground(),
                         child: _CartItemCard(
-                          busy: _isUpdating,
+                          busy: isItemBusy,
                           item: item,
                           selected: _selected.contains(item.id),
                           onSelected: (value) => _updateSelection(() {
@@ -492,9 +558,13 @@ class _CartPageState extends State<CartPage> {
                           }),
                           onDecrease: item.quantity <= 1
                               ? null
-                              : () => _updateQuantity(item, item.quantity - 1),
+                              : () => _updateQuantity(
+                                  cart,
+                                  item,
+                                  item.quantity - 1,
+                                ),
                           onIncrease: () =>
-                              _updateQuantity(item, item.quantity + 1),
+                              _updateQuantity(cart, item, item.quantity + 1),
                           onRemove: () => _dismissAndRemoveItem(item, cart),
                         ),
                       );

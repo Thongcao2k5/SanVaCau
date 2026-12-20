@@ -4,6 +4,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/url_util.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/app_skeleton.dart';
 import '../../booking/data/booking_api.dart';
 import 'branch_detail_page.dart';
 import '../data/branch_api.dart';
@@ -101,7 +102,7 @@ class _BranchListPageState extends State<BranchListPage> {
           final cached = _cachedBranches;
           if (snapshot.connectionState == ConnectionState.waiting &&
               cached == null) {
-            return const Center(child: CircularProgressIndicator());
+            return const BookingBranchesSkeleton();
           }
 
           if (snapshot.hasError && cached == null) {
