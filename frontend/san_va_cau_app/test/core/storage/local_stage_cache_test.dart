@@ -155,50 +155,47 @@ void main() {
     expect((await helpApi.getCachedHelpContent())?.faqs.length, 1);
   });
 
-  test(
-    'AddressApi, HelpApi, and NotificationApi Local Stage cache settings & clear private data on logout',
-    () async {
-      SharedPreferences.setMockInitialValues({'auth_token': 'jwt-123'});
-      final storage = TokenStorage();
-      final addressApi = AddressApi(tokenStorage: storage);
-      final helpApi = HelpApi(tokenStorage: storage);
-      final notificationApi = NotificationApi(tokenStorage: storage);
+  test('AddressApi, HelpApi, and NotificationApi Local Stage cache settings & clear private data on logout', () async {
+    SharedPreferences.setMockInitialValues({'auth_token': 'jwt-123'});
+    final storage = TokenStorage();
+    final addressApi = AddressApi(tokenStorage: storage);
+    final helpApi = HelpApi(tokenStorage: storage);
+    final notificationApi = NotificationApi(tokenStorage: storage);
 
-      await LocalStageCache.writeMap('addresses_list', {
-        'addresses': [
-          {
-            'id': '1',
-            'recipientName': 'Nguyễn Văn A',
-            'phone': '0901234567',
-            'addressLine': '12 Nguyễn Trãi',
-            'isDefault': true,
-          },
-        ],
-      });
-      await LocalStageCache.writeMap('notifications_unread_count', {'count': 4});
-      await LocalStageCache.writeMap('help_faqs', {
-        'faqs': [
-          {
-            'id': '1',
-            'category': 'Đặt sân',
-            'question': 'Hủy sân như thế nào?',
-            'answer': 'Mở lịch sử đặt sân để hủy.',
-          },
-        ],
-      });
+    await LocalStageCache.writeMap('addresses_list', {
+      'addresses': [
+        {
+          'id': '1',
+          'recipientName': 'Nguyễn Văn A',
+          'phone': '0901234567',
+          'addressLine': '12 Nguyễn Trãi',
+          'isDefault': true,
+        },
+      ],
+    });
+    await LocalStageCache.writeMap('notifications_unread_count', {'count': 4});
+    await LocalStageCache.writeMap('help_faqs', {
+      'faqs': [
+        {
+          'id': '1',
+          'category': 'Đặt sân',
+          'question': 'Hủy sân như thế nào?',
+          'answer': 'Mở lịch sử đặt sân để hủy.',
+        },
+      ],
+    });
 
-      final cachedAddresses = await addressApi.getCachedAddresses();
-      final cachedUnread = await notificationApi.getCachedUnreadCount();
-      final cachedHelp = await helpApi.getCachedHelpContent();
+    final cachedAddresses = await addressApi.getCachedAddresses();
+    final cachedUnread = await notificationApi.getCachedUnreadCount();
+    final cachedHelp = await helpApi.getCachedHelpContent();
 
-      expect(cachedAddresses?.single.recipientName, 'Nguyễn Văn A');
-      expect(cachedUnread, 4);
-      expect(cachedHelp?.faqs.single.question, 'Hủy sân như thế nào?');
+    expect(cachedAddresses?.single.recipientName, 'Nguyễn Văn A');
+    expect(cachedUnread, 4);
+    expect(cachedHelp?.faqs.single.question, 'Hủy sân như thế nào?');
 
-      await storage.clearToken();
-      expect(await addressApi.getCachedAddresses(), isNull);
-      expect(await notificationApi.getCachedUnreadCount(), isNull);
-      expect((await helpApi.getCachedHelpContent())?.faqs.length, 1);
-    },
-  );
+    await storage.clearToken();
+    expect(await addressApi.getCachedAddresses(), isNull);
+    expect(await notificationApi.getCachedUnreadCount(), isNull);
+    expect((await helpApi.getCachedHelpContent())?.faqs.length, 1);
+  });
 }

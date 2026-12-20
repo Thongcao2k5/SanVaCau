@@ -188,35 +188,36 @@ void main() {
     },
   );
 
-  testWidgets('logout clears session, notifies parent, and shows confirmation', (
-    tester,
-  ) async {
-    final authApi = _FakeAuthApi(_staff);
-    var sessionChanges = 0;
+  testWidgets(
+    'logout clears session, notifies parent, and shows confirmation',
+    (tester) async {
+      final authApi = _FakeAuthApi(_staff);
+      var sessionChanges = 0;
 
-    await tester.pumpWidget(
-      MaterialApp(
-        home: AccountPage(
-          authApi: authApi,
-          notificationApi: _FakeNotificationApi(),
-          onSessionChanged: () => sessionChanges++,
+      await tester.pumpWidget(
+        MaterialApp(
+          home: AccountPage(
+            authApi: authApi,
+            notificationApi: _FakeNotificationApi(),
+            onSessionChanged: () => sessionChanges++,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Đăng xuất'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Đăng xuất'));
-    await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Đăng xuất'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Đăng xuất'));
+      await tester.pumpAndSettle();
 
-    expect(authApi.logoutCalls, 1);
-    expect(sessionChanges, 1);
-    expect(find.text('Đã đăng xuất tài khoản thành công'), findsOneWidget);
-    expect(find.text('Đăng nhập'), findsWidgets);
-  });
+      expect(authApi.logoutCalls, 1);
+      expect(sessionChanges, 1);
+      expect(find.text('Đã đăng xuất tài khoản thành công'), findsOneWidget);
+      expect(find.text('Đăng nhập'), findsWidgets);
+    },
+  );
 }
