@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/badminton_racket_icon.dart';
 import '../data/booking_api.dart';
 import '../models/booking.dart';
 import 'booking_detail_page.dart';
@@ -229,10 +230,8 @@ class _BookingCard extends StatelessWidget {
                           color: sc.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(
-                          Icons.sports_tennis_rounded,
-                          color: sc,
-                          size: 20,
+                        child: Center(
+                          child: BadmintonRacketIcon(size: 20, color: sc),
                         ),
                       ),
                       const SizedBox(width: 10),

@@ -21,6 +21,7 @@ class BookingTimeline extends StatelessWidget {
     required this.date,
     required this.selectedCourtIds,
     required this.selectedSlotKeys,
+    this.focusedCourtId,
     this.zoom = 1,
     this.onSlotTap,
     this.onCourtInfo,
@@ -31,11 +32,13 @@ class BookingTimeline extends StatelessWidget {
   final DateTime date;
   final Set<String> selectedCourtIds;
   final Set<String> selectedSlotKeys;
+  final String? focusedCourtId;
   final double zoom;
   final void Function(Court court, BookingSlot slot)? onSlotTap;
   final ValueChanged<Court>? onCourtInfo;
   final VoidCallback? onRetry;
   static const _rowHeight = 64.0;
+  static const rowHeight = _rowHeight;
   static const _labelWidth = 88.0;
   static const _headerHeight = 40.0;
 
@@ -120,45 +123,95 @@ class BookingTimeline extends StatelessWidget {
                 ),
               ),
               for (final schedule in schedules)
-                Container(
-                  height: _rowHeight,
-                  decoration: BoxDecoration(
-                    color: selectedCourtIds.contains(schedule.court.id)
-                        ? AppColors.primarySoft
-                        : AppColors.surface,
-                    border: const Border(
-                      bottom: BorderSide(color: AppColors.borderMuted),
-                      right: BorderSide(color: AppColors.borderMuted),
-                    ),
-                  ),
-                  child: InkWell(
-                    onTap: onCourtInfo == null
-                        ? null
-                        : () => onCourtInfo!(schedule.court),
-                    child: Padding(
-                      padding: const EdgeInsets.all(6),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            schedule.court.name,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+                Builder(
+                  builder: (context) {
+                    final isSelected = selectedCourtIds.contains(
+                      schedule.court.id,
+                    );
+                    final isFocused = focusedCourtId == schedule.court.id;
+                    return Container(
+                      height: _rowHeight,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? AppColors.primarySoft
+                            : isFocused
+                            ? const Color(0xFFFFF7ED)
+                            : AppColors.surface,
+                        border: Border(
+                          left: isFocused
+                              ? const BorderSide(
+                                  color: AppColors.primary,
+                                  width: 3,
+                                )
+                              : BorderSide.none,
+                          bottom: const BorderSide(
+                            color: AppColors.borderMuted,
                           ),
-                          const Icon(
-                            Icons.info_outline,
-                            size: 14,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
+                          right: const BorderSide(color: AppColors.borderMuted),
+                        ),
                       ),
-                    ),
-                  ),
+                      child: InkWell(
+                        onTap: onCourtInfo == null
+                            ? null
+                            : () => onCourtInfo!(schedule.court),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 2,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  schedule.court.name,
+                                  maxLines: isFocused ? 1 : 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.15,
+                                    fontWeight: FontWeight.w700,
+                                    color: isFocused
+                                        ? AppColors.primary
+                                        : AppColors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (isFocused)
+                                Container(
+                                  margin: const EdgeInsets.only(top: 2),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: const Text(
+                                    'Đang xem',
+                                    style: TextStyle(
+                                      fontSize: 9,
+                                      height: 1.1,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                    ),
+                                  ),
+                                )
+                              else
+                                const Icon(
+                                  Icons.info_outline,
+                                  size: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),

@@ -36,11 +36,20 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   late Future<HomeData> _homeDataFuture;
   final HomeApi _homeApi = HomeApi();
+  HomeData? _cachedData;
 
   @override
   void initState() {
     super.initState();
+    _loadLocalStage();
     _fetchHomeData();
+  }
+
+  Future<void> _loadLocalStage() async {
+    final cached = await _homeApi.getCachedHomeData();
+    if (cached != null && mounted) {
+      setState(() => _cachedData = cached);
+    }
   }
 
   void _fetchHomeData() {
@@ -94,7 +103,8 @@ class _HomePageState extends State<HomePage> {
       body: FutureBuilder<HomeData>(
         future: _homeDataFuture,
         builder: (context, snapshot) {
-          final banners = snapshot.data?.banners ?? <HomeBanner>[];
+          final activeData = snapshot.data ?? _cachedData;
+          final banners = activeData?.banners ?? <HomeBanner>[];
 
           return RefreshIndicator(
             onRefresh: () async => _fetchHomeData(),
@@ -118,12 +128,13 @@ class _HomePageState extends State<HomePage> {
                   onViewBranchesPressed: widget.onViewBranchesPressed,
                 ),
                 // Data-dependent sections.
-                if (snapshot.connectionState == ConnectionState.waiting)
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    activeData == null)
                   const Padding(
                     padding: EdgeInsets.only(top: 32),
                     child: Center(child: CircularProgressIndicator()),
                   )
-                else if (snapshot.hasError)
+                else if (snapshot.hasError && activeData == null)
                   Padding(
                     padding: const EdgeInsets.only(top: 32),
                     child: Center(
@@ -142,18 +153,18 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ),
                   )
-                else if (snapshot.hasData) ...[
+                else if (activeData != null) ...[
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: FeaturedProductsSection(
-                      products: snapshot.data!.featuredProducts,
+                      products: activeData.featuredProducts,
                       onViewAllPressed: widget.onViewProductsPressed,
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: FeaturedBranchesSection(
-                      branches: snapshot.data!.branches
+                      branches: activeData.branches
                           .map(
                             (branch) => Branch(
                               id: branch.id,
@@ -188,7 +199,7 @@ class _HomePageState extends State<HomePage> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: LatestNewsSection(
-                      newsList: snapshot.data!.latestNews,
+                      newsList: activeData.latestNews,
                       onViewAllPressed: widget.onViewNewsPressed,
                     ),
                   ),

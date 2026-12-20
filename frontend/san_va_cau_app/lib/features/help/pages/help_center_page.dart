@@ -20,13 +20,23 @@ class HelpCenterPage extends StatefulWidget {
 class _HelpCenterPageState extends State<HelpCenterPage> {
   late final HelpApi _helpApi;
   late Future<HelpContent> _contentFuture;
+  HelpContent? _cachedContent;
   String _selectedCategory = 'Tất cả';
 
   @override
   void initState() {
     super.initState();
     _helpApi = widget.helpApi ?? HelpApi();
+    _loadLocalStage();
     _contentFuture = _helpApi.getHelpContent();
+  }
+
+  void _loadLocalStage() {
+    _helpApi.getCachedHelpContent().then((cached) {
+      if (cached != null && mounted) {
+        setState(() => _cachedContent = cached);
+      }
+    });
   }
 
   Future<void> _reload() async {
@@ -44,11 +54,13 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
       body: FutureBuilder<HelpContent>(
         future: _contentFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          final cached = _cachedContent;
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              cached == null) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (snapshot.hasError) {
+          if (snapshot.hasError && cached == null) {
             final error = snapshot.error;
             return _HelpState(
               icon: Icons.support_agent_outlined,
@@ -62,7 +74,7 @@ class _HelpCenterPageState extends State<HelpCenterPage> {
           }
 
           final content =
-              snapshot.data ?? const HelpContent(faqs: [], pages: []);
+              snapshot.data ?? cached ?? const HelpContent(faqs: [], pages: []);
           return RefreshIndicator(
             onRefresh: _reload,
             child: ListView(

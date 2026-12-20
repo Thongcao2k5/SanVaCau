@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import '../../../core/network/api_client.dart';
 import '../../../core/constants/api_config.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/badminton_racket_icon.dart';
 import '../../admin/pages/admin_dashboard_page.dart';
 import '../../addresses/pages/address_list_page.dart';
 import '../../booking/pages/booking_history_page.dart';
@@ -56,14 +57,30 @@ class _AccountPageState extends State<AccountPage> {
   late final AuthApi _authApi;
   late final NotificationApi _notificationApi;
   Future<AuthUser?>? _profileFuture;
+  AuthUser? _cachedUser;
   int? _unreadNotificationCount;
+  bool _isLoggingOut = false;
 
   @override
   void initState() {
     super.initState();
     _authApi = widget.authApi ?? AuthApi();
     _notificationApi = widget.notificationApi ?? NotificationApi();
+    _loadLocalStage();
     _loadProfile();
+  }
+
+  void _loadLocalStage() {
+    _authApi.readCachedProfile().then((cached) {
+      if (cached != null && mounted && _cachedUser == null) {
+        setState(() => _cachedUser = cached);
+      }
+    });
+    _notificationApi.getCachedUnreadCount().then((count) {
+      if (count != null && mounted && _unreadNotificationCount == null) {
+        setState(() => _unreadNotificationCount = count);
+      }
+    });
   }
 
   void _loadProfile() {
@@ -136,16 +153,31 @@ class _AccountPageState extends State<AccountPage> {
   }
 
   Future<void> _logout() async {
-    await _authApi.logout();
-    if (!mounted) return;
-    if (widget.onSessionChanged != null) {
-      widget.onSessionChanged!();
-      return;
-    }
+    if (_isLoggingOut) return;
     setState(() {
+      _isLoggingOut = true;
+      _cachedUser = null;
       _profileFuture = Future<AuthUser?>.value();
       _unreadNotificationCount = null;
     });
+    try {
+      await _authApi.logout();
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.maybeOf(context);
+      widget.onSessionChanged?.call();
+      if (messenger != null && messenger.mounted) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Đã đăng xuất tài khoản thành công'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoggingOut = false);
+      }
+    }
   }
 
   Future<void> _openRequiredPasswordChange() async {
@@ -188,19 +220,24 @@ class _AccountPageState extends State<AccountPage> {
       body: FutureBuilder<AuthUser?>(
         future: _profileFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          final activeUser = snapshot.connectionState == ConnectionState.done
+              ? (snapshot.hasError ? _cachedUser : snapshot.data)
+              : (snapshot.data ?? _cachedUser);
+
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              activeUser == null) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (snapshot.hasData) {
-            if (snapshot.data!.mustChangePassword) {
+          if (activeUser != null) {
+            if (activeUser.mustChangePassword) {
               return _PasswordChangeRequiredView(
                 onChangePassword: _openRequiredPasswordChange,
                 onLogout: _logout,
               );
             }
             return _ProfileView(
-              user: snapshot.data!,
+              user: activeUser,
               onLogout: _logout,
               onEditSuccess: _reloadProfile,
               unreadNotificationCount: _unreadNotificationCount,
@@ -343,8 +380,7 @@ class _ProfileView extends StatelessWidget {
                 top: -18,
                 child: Transform.rotate(
                   angle: -0.25,
-                  child: Icon(
-                    Icons.sports_tennis_rounded,
+                  child: BadmintonRacketIcon(
                     size: 112,
                     color: Colors.white.withValues(alpha: 0.05),
                   ),
@@ -1107,13 +1143,18 @@ class _AuthFormState extends State<_AuthForm> {
                   ),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(
-                  _isRegisterMode
-                      ? Icons.person_add_alt_1_rounded
-                      : Icons.sports_tennis_rounded,
-                  color: Colors.white,
-                  size: 24,
-                ),
+                child: _isRegisterMode
+                    ? const Icon(
+                        Icons.person_add_alt_1_rounded,
+                        color: Colors.white,
+                        size: 24,
+                      )
+                    : const Center(
+                        child: BadmintonRacketIcon(
+                          size: 24,
+                          color: Colors.white,
+                        ),
+                      ),
               ),
               const SizedBox(width: 14),
               Expanded(

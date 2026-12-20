@@ -7,30 +7,16 @@ import 'package:san_va_cau_app/features/cart/models/cart.dart';
 import 'package:san_va_cau_app/features/cart/pages/cart_page.dart';
 
 class _FakeCartApi extends CartApi {
-  _FakeCartApi({
-    required this.initialCart,
-    this.clearError,
-    this.removeError,
-    this.addError,
-  });
+  _FakeCartApi({required this.initialCart, this.removeError, this.addError});
 
   final Cart initialCart;
-  final Object? clearError;
   final Object? removeError;
   final Object? addError;
-  int clearCallCount = 0;
   int removeCallCount = 0;
   int addCallCount = 0;
 
   @override
   Future<Cart> getCart() async => initialCart;
-
-  @override
-  Future<Cart> clearCart() async {
-    clearCallCount += 1;
-    if (clearError case final error?) throw error;
-    return _emptyCart;
-  }
 
   @override
   Future<Cart> removeItem(String itemId) async {
@@ -201,76 +187,91 @@ void main() {
     expect(find.text('Vợt cầu lông'), findsOneWidget);
     expect(find.text('Giỏ hàng (1)'), findsOneWidget);
   });
-  testWidgets('only shows clear action when the cart has items', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: CartPage(cartApi: _FakeCartApi(initialCart: _emptyCart)),
-      ),
-    );
-    await tester.pumpAndSettle();
+  testWidgets(
+    'top-right select all toggles all items and does not show clear all button',
+    (tester) async {
+      final twoItemCart = Cart(
+        id: '1',
+        customerId: '7',
+        items: const [
+          CartItem(
+            id: '11',
+            productVariantId: '21',
+            quantity: 1,
+            unitPrice: 120000,
+            lineTotal: 120000,
+            variant: CartVariant(
+              id: '21',
+              sku: 'VOT-01',
+              variantName: '4U',
+              price: 120000,
+              product: CartProduct(id: '31', name: 'Vợt cầu lông'),
+            ),
+          ),
+          CartItem(
+            id: '12',
+            productVariantId: '22',
+            quantity: 1,
+            unitPrice: 80000,
+            lineTotal: 80000,
+            variant: CartVariant(
+              id: '22',
+              sku: 'QUAN-01',
+              variantName: 'Trắng',
+              price: 80000,
+              product: CartProduct(id: '32', name: 'Quấn cán vợt'),
+            ),
+          ),
+        ],
+        totalAmount: 200000,
+      );
 
-    expect(find.byTooltip('Xóa toàn bộ giỏ hàng'), findsNothing);
-    expect(find.text('Giỏ hàng đang trống'), findsOneWidget);
-  });
+      final api = _FakeCartApi(initialCart: twoItemCart);
+      await tester.pumpWidget(MaterialApp(home: CartPage(cartApi: api)));
+      await tester.pumpAndSettle();
 
-  testWidgets('cancelling the confirmation does not clear the cart', (
-    tester,
-  ) async {
+      expect(find.byTooltip('Xóa toàn bộ giỏ hàng'), findsNothing);
+      expect(find.text('Xóa toàn bộ giỏ hàng'), findsNothing);
+      final topSelectAll = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Tất cả'),
+      );
+      expect(topSelectAll, findsOneWidget);
+      final topCheckbox = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(Checkbox),
+      );
+      expect(tester.widget<Checkbox>(topCheckbox).value, isFalse);
+
+      await tester.tap(topSelectAll);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Checkbox>(topCheckbox).value, isTrue);
+      expect(find.text('Tạm tính (2 sản phẩm)'), findsOneWidget);
+      expect(find.text('200.000 đ'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Thanh toán'), findsOneWidget);
+
+      await tester.tap(topSelectAll);
+      await tester.pumpAndSettle();
+
+      expect(tester.widget<Checkbox>(topCheckbox).value, isFalse);
+      expect(find.widgetWithText(FilledButton, 'Thanh toán'), findsNothing);
+    },
+  );
+
+  testWidgets('per-item delete button removes item with undo', (tester) async {
     final api = _FakeCartApi(initialCart: _cartWithItem);
     await tester.pumpWidget(MaterialApp(home: CartPage(cartApi: api)));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('Xóa toàn bộ giỏ hàng'));
-    await tester.pumpAndSettle();
-    expect(find.text('Xóa toàn bộ giỏ hàng?'), findsOneWidget);
-
-    await tester.tap(find.text('Hủy'));
+    await tester.tap(find.byTooltip('Xóa sản phẩm'));
     await tester.pumpAndSettle();
 
-    expect(api.clearCallCount, 0);
-    expect(find.text('Vợt cầu lông'), findsOneWidget);
-  });
-
-  testWidgets('confirming clears the cart and shows the empty state', (
-    tester,
-  ) async {
-    final api = _FakeCartApi(initialCart: _cartWithItem);
-    await tester.pumpWidget(MaterialApp(home: CartPage(cartApi: api)));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Xóa toàn bộ giỏ hàng'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xóa tất cả'));
-    await tester.pumpAndSettle();
-
-    expect(api.clearCallCount, 1);
+    expect(api.removeCallCount, 1);
     expect(find.text('Giỏ hàng đang trống'), findsOneWidget);
-    expect(find.text('Đã xóa toàn bộ giỏ hàng'), findsOneWidget);
-    expect(find.byTooltip('Xóa toàn bộ giỏ hàng'), findsNothing);
-  });
+    expect(find.text('Đã xóa sản phẩm'), findsOneWidget);
 
-  testWidgets('keeps cart items and reports an API error', (tester) async {
-    final api = _FakeCartApi(
-      initialCart: _cartWithItem,
-      clearError: const ApiException(
-        statusCode: 500,
-        message: 'Không thể xóa giỏ hàng lúc này',
-      ),
-    );
-    await tester.pumpWidget(MaterialApp(home: CartPage(cartApi: api)));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Xóa toàn bộ giỏ hàng'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Xóa tất cả'));
-    await tester.pumpAndSettle();
-
-    expect(api.clearCallCount, 1);
-    expect(find.text('Vợt cầu lông'), findsOneWidget);
-    expect(find.text('Không thể xóa giỏ hàng lúc này'), findsOneWidget);
-    expect(find.byTooltip('Xóa toàn bộ giỏ hàng'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
   });
 }
 

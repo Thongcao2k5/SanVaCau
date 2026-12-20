@@ -321,9 +321,9 @@ class _BranchSettingsPageState extends State<_BranchSettingsPage> {
     try {
       final image = await ImagePicker().pickImage(
         source: ImageSource.gallery,
-        maxWidth: 1920,
-        maxHeight: 1920,
-        imageQuality: 85,
+        maxWidth: 1280,
+        maxHeight: 1280,
+        imageQuality: 80,
       );
       if (image != null && mounted) {
         setState(() {

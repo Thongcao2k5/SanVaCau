@@ -1,7 +1,8 @@
-import 'cart_updates.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/cart.dart';
+import 'cart_updates.dart';
 
 class CartApi {
   CartApi({ApiClient? apiClient, TokenStorage? tokenStorage})
@@ -10,6 +11,25 @@ class CartApi {
 
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
+
+  Future<Cart?> getCachedCart() async {
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token == null || token.isEmpty) return null;
+      final cached = await LocalStageCache.readMap(CartUpdates.cacheKey);
+      if (cached == null) return null;
+      return Cart.fromJson(cached);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> hydrateBadgeFromLocalStage() async {
+    final cached = await getCachedCart();
+    if (cached != null) {
+      CartUpdates.publish(cached, changed: false, persist: false);
+    }
+  }
 
   Future<Cart> getCart() async {
     final response = await _apiClient.get('/cart', token: await _readToken());

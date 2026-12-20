@@ -34,4 +34,18 @@ class AuthUser {
       mustChangePassword: json['mustChangePassword'] == true,
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'email': email,
+      'fullName': fullName,
+      'phone': phone,
+      'avatarUrl': avatarUrl,
+      'role': role,
+      'status': status,
+      'branchId': branchId,
+      'mustChangePassword': mustChangePassword,
+    };
+  }
 }

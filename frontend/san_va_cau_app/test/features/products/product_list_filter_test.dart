@@ -94,4 +94,33 @@ void main() {
     expect(find.text('Xem thêm'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'supports sort menu, category pills, and has no overflow at 320dp scale 1.5',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(1.5)),
+          child: MaterialApp(
+            home: ProductListPage(productApi: _FakeProductApi()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tất cả'), findsOneWidget);
+      expect(find.byTooltip('Sắp xếp sản phẩm'), findsOneWidget);
+      await tester.tap(find.byTooltip('Sắp xếp sản phẩm'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Giá tăng dần'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

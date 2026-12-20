@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/url_util.dart';
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/badminton_racket_icon.dart';
 import '../../booking/data/booking_api.dart';
 import '../../booking/models/court.dart';
+import '../../booking/pages/booking_page.dart';
 import '../models/branch.dart';
 
 class BranchDetailPage extends StatefulWidget {
@@ -219,6 +222,9 @@ class _BranchDetailPageState extends State<BranchDetailPage> {
                         icon: Icons.location_on_rounded,
                         label: 'Địa chỉ',
                         value: branch.address,
+                        actionLabel: 'Mở bản đồ',
+                        onTap: () =>
+                            openMapSafely(context, branch.resolvedMapUrl),
                       ),
                       const SizedBox(height: 16),
                       _DetailInfoItem(
@@ -306,8 +312,8 @@ class _BranchDetailPageState extends State<BranchDetailPage> {
                         ),
                         child: const Row(
                           children: [
-                            Icon(
-                              Icons.sports_tennis_rounded,
+                            BadmintonRacketIcon(
+                              size: 22,
                               color: AppColors.textSecondary,
                             ),
                             SizedBox(width: 12),
@@ -330,7 +336,6 @@ class _BranchDetailPageState extends State<BranchDetailPage> {
                         for (final court in courts) ...[
                           Container(
                             margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(14),
@@ -343,52 +348,82 @@ class _BranchDetailPageState extends State<BranchDetailPage> {
                                 ),
                               ],
                             ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primarySoft,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: const Icon(
-                                    Icons.sports_tennis_rounded,
-                                    color: AppColors.primary,
-                                    size: 20,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        court.name,
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 14,
-                                        ),
+                            child: Material(
+                              color: Colors.transparent,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () {
+                                  Navigator.of(context).push<void>(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => BookingPage(
+                                        initialBranch: branch,
+                                        initialCourtId: court.id,
+                                        isStandalone: true,
+                                        bookingApi: widget.bookingApi,
                                       ),
-                                      if (court.description?.isNotEmpty ==
-                                          true) ...[
-                                        const SizedBox(height: 2),
-                                        Text(
-                                          court.description!,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            color: AppColors.textSecondary,
-                                            fontSize: 12,
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: AppColors.primarySoft,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
                                           ),
                                         ),
-                                      ],
+                                        child: const Center(
+                                          child: BadmintonRacketIcon(
+                                            size: 22,
+                                            color: AppColors.primary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              court.name,
+                                              style: const TextStyle(
+                                                color: AppColors.textPrimary,
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            if (court.description?.isNotEmpty ==
+                                                true) ...[
+                                              const SizedBox(height: 2),
+                                              Text(
+                                                court.description!,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color:
+                                                      AppColors.textSecondary,
+                                                  fontSize: 12,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                      const Icon(
+                                        Icons.chevron_right_rounded,
+                                        color: AppColors.primary,
+                                        size: 20,
+                                      ),
                                     ],
                                   ),
                                 ),
-                              ],
+                              ),
                             ),
                           ),
                         ],
@@ -410,15 +445,19 @@ class _DetailInfoItem extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.actionLabel,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final String? actionLabel;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final content = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
@@ -446,17 +485,51 @@ class _DetailInfoItem extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 value,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
+                style: TextStyle(
+                  color: onTap != null
+                      ? AppColors.primary
+                      : AppColors.textPrimary,
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
                   height: 1.35,
+                  decoration: onTap != null ? TextDecoration.underline : null,
                 ),
               ),
+              if (actionLabel != null && onTap != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  actionLabel!,
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
+        if (onTap != null)
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Icon(
+              Icons.open_in_new_rounded,
+              color: AppColors.primary,
+              size: 16,
+            ),
+          ),
       ],
+    );
+
+    if (onTap == null) return content;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: content,
+      ),
     );
   }
 }

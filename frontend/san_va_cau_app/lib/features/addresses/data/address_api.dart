@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/customer_address.dart';
 
@@ -7,6 +8,7 @@ class AddressApi {
     : _apiClient = apiClient ?? ApiClient(),
       _tokenStorage = tokenStorage ?? TokenStorage();
 
+  static const String _cacheKey = 'addresses_list';
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
 
@@ -21,10 +23,27 @@ class AddressApi {
     return token;
   }
 
+  Future<List<CustomerAddress>?> getCachedAddresses() async {
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token == null || token.isEmpty) return null;
+      final cached = await LocalStageCache.readMap(_cacheKey);
+      if (cached == null) return null;
+      final items = cached['addresses'] as List<dynamic>? ?? const [];
+      return items
+          .whereType<Map<String, dynamic>>()
+          .map(CustomerAddress.fromJson)
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<CustomerAddress>> getAddresses() async {
     final response = await _apiClient.get('/addresses', token: await _token());
     final data = response['data'] as Map<String, dynamic>? ?? const {};
     final items = data['addresses'] as List<dynamic>? ?? const [];
+    await LocalStageCache.writeMap(_cacheKey, {'addresses': items});
     return items
         .whereType<Map<String, dynamic>>()
         .map(CustomerAddress.fromJson)

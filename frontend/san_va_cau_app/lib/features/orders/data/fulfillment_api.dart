@@ -24,6 +24,31 @@ class FulfillmentApi {
     );
   }
 
+  Future<OrderFulfillment> createCustomDelivery({
+    required String orderId,
+    required String recipientName,
+    required String phone,
+    required String addressLine,
+    String? ward,
+    String? district,
+    String? city,
+    String? note,
+  }) {
+    return _create(
+      orderId: orderId,
+      body: {
+        'fulfillmentType': 'DELIVERY',
+        'recipientName': recipientName,
+        'phone': phone,
+        'addressLine': addressLine,
+        if (ward != null && ward.isNotEmpty) 'ward': ward,
+        if (district != null && district.isNotEmpty) 'district': district,
+        if (city != null && city.isNotEmpty) 'city': city,
+        if (note != null && note.isNotEmpty) 'note': note,
+      },
+    );
+  }
+
   Future<OrderFulfillment?> getForOrder(String orderId) async {
     try {
       final response = await _apiClient.get(

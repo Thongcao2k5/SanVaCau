@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:san_va_cau_app/core/network/api_client.dart';
+import 'package:san_va_cau_app/features/addresses/data/vietnam_address_api.dart';
 import 'package:san_va_cau_app/features/addresses/models/customer_address.dart';
 import 'package:san_va_cau_app/features/branches/data/branch_api.dart';
 import 'package:san_va_cau_app/features/branches/models/branch.dart';
@@ -59,6 +60,9 @@ class _FakeFulfillmentApi extends FulfillmentApi {
   int pickupCallCount = 0;
   int deliveryCallCount = 0;
   String? deliveryAddressId;
+  String? customCity;
+  String? customWard;
+  String? customAddressLine;
 
   @override
   Future<OrderFulfillment> createPickup({required String orderId}) async {
@@ -87,6 +91,62 @@ class _FakeFulfillmentApi extends FulfillmentApi {
       shippingFee: '30000',
       addressLine: _address.addressLine,
     );
+  }
+
+  @override
+  Future<OrderFulfillment> createCustomDelivery({
+    required String orderId,
+    required String recipientName,
+    required String phone,
+    required String addressLine,
+    String? ward,
+    String? district,
+    String? city,
+    String? note,
+  }) async {
+    deliveryCallCount += 1;
+    customCity = city;
+    customWard = ward;
+    customAddressLine = addressLine;
+    return OrderFulfillment(
+      id: 'fulfillment-1',
+      orderId: orderId,
+      fulfillmentType: 'DELIVERY',
+      status: 'PENDING',
+      shippingFee: '30000',
+      recipientName: recipientName,
+      phone: phone,
+      addressLine: addressLine,
+      ward: ward,
+      city: city,
+    );
+  }
+}
+
+class _FakeVietnamAddressApi extends VietnamAddressApi {
+  @override
+  Future<List<VietnamProvince>> getProvinces() async => const [
+    VietnamProvince(code: '79', name: 'Thành phố Hồ Chí Minh'),
+    VietnamProvince(code: '01', name: 'Thành phố Hà Nội'),
+  ];
+
+  @override
+  Future<List<VietnamCommune>> getCommunes(String provinceCode) async {
+    if (provinceCode == '79') {
+      return const [
+        VietnamCommune(
+          code: '26734',
+          name: 'Phường Bến Thành',
+          provinceCode: '79',
+        ),
+        VietnamCommune(
+          code: '26737',
+          name: 'Phường Sài Gòn',
+          provinceCode: '79',
+        ),
+      ];
+    }
+    return const [];
   }
 }
 
@@ -236,6 +296,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.scrollUntilVisible(
+      find.widgetWithText(FilledButton, 'Áp dụng'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'GIAM20');
     await tester.tap(find.widgetWithText(FilledButton, 'Áp dụng'));
     await tester.pumpAndSettle();
@@ -296,4 +362,89 @@ void main() {
     expect(paymentApi.createCallCount, 1);
     expect(find.text('Đặt hàng thành công'), findsOneWidget);
   });
+
+  testWidgets(
+    'shows products at top, hides pickup store in DELIVERY mode, and submits Vietnam administrative address',
+    (tester) async {
+      final orderApi = _FakeOrderApi();
+      final fulfillmentApi = _FakeFulfillmentApi();
+      final paymentApi = _FakePaymentApi();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: CheckoutPage(
+            cart: _cart,
+            branchApi: _FakeBranchApi(),
+            orderApi: orderApi,
+            fulfillmentApi: fulfillmentApi,
+            paymentApi: paymentApi,
+            vietnamAddressApi: _FakeVietnamAddressApi(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Products section is placed at the top and pickup store is visible by default.
+      expect(find.text('Sản phẩm đặt mua'), findsOneWidget);
+      expect(find.text('Vợt cầu lông'), findsOneWidget);
+      expect(find.text('Cơ sở Quận 1'), findsOneWidget);
+
+      await tester.tap(find.text('Giao tận nơi'));
+      await tester.pumpAndSettle();
+
+      // Pickup store selector is hidden cleanly in DELIVERY mode while system auto-picks branch.
+      expect(find.text('Cơ sở Quận 1'), findsNothing);
+      expect(find.text('Tỉnh / Thành phố'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Tỉnh / Thành phố'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Tỉnh / Thành phố'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Thành phố Hồ Chí Minh'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Phường / Xã'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Phường / Xã'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Phường Bến Thành'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.widgetWithText(TextField, 'Số điện thoại nhận hàng'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Số nhà, tên đường'),
+        '12 Nguyễn Trãi',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Tên người nhận'),
+        'Lê Minh',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Số điện thoại nhận hàng'),
+        '0909111222',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Đặt hàng'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(orderApi.createCallCount, 1);
+      expect(fulfillmentApi.deliveryCallCount, 1);
+      expect(fulfillmentApi.customCity, 'Thành phố Hồ Chí Minh');
+      expect(fulfillmentApi.customWard, 'Phường Bến Thành');
+      expect(fulfillmentApi.customAddressLine, '12 Nguyễn Trãi');
+      expect(find.text('Đặt hàng thành công'), findsOneWidget);
+    },
+  );
 }

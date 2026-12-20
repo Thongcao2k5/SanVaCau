@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/help_content.dart';
 
@@ -7,8 +8,33 @@ class HelpApi {
     : _apiClient = apiClient ?? ApiClient(),
       _tokenStorage = tokenStorage ?? TokenStorage();
 
+  static const String _faqsCacheKey = 'help_faqs';
+  static const String _pagesCacheKey = 'help_pages';
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
+
+  Future<HelpContent?> getCachedHelpContent() async {
+    final faqsMap = await LocalStageCache.readMap(_faqsCacheKey);
+    final pagesMap = await LocalStageCache.readMap(_pagesCacheKey);
+    if (faqsMap == null && pagesMap == null) return null;
+    try {
+      final faqItems = faqsMap?['faqs'] as List<dynamic>? ?? const [];
+      final pageItems = pagesMap?['pages'] as List<dynamic>? ?? const [];
+      return HelpContent(
+        faqs: faqItems
+            .whereType<Map<String, dynamic>>()
+            .map(FaqItem.fromJson)
+            .toList(),
+        pages: pageItems
+            .whereType<Map<String, dynamic>>()
+            .map(StaticPageSummary.fromJson)
+            .where((page) => page.slug.isNotEmpty && page.title.isNotEmpty)
+            .toList(),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<FaqItem>> getFaqs() async {
     final response = await _apiClient.get(
@@ -17,6 +43,7 @@ class HelpApi {
     );
     final data = response['data'] as Map<String, dynamic>? ?? const {};
     final items = data['faqs'] as List<dynamic>? ?? const [];
+    await LocalStageCache.writeMap(_faqsCacheKey, {'faqs': items});
 
     return items
         .whereType<Map<String, dynamic>>()
@@ -31,6 +58,7 @@ class HelpApi {
     );
     final data = response['data'] as Map<String, dynamic>? ?? const {};
     final items = data['pages'] as List<dynamic>? ?? const [];
+    await LocalStageCache.writeMap(_pagesCacheKey, {'pages': items});
 
     return items
         .whereType<Map<String, dynamic>>()

@@ -151,6 +151,12 @@ dashboardRouter.get("/summary", requireAuth, requireRole(["ADMIN", "BRANCH_MANAG
     // 3. Inventory low stock
     const inventoryWhere = {
       quantity: { lte: 5 },
+      product_variant: {
+        is_active: true,
+        product: {
+          is_active: true,
+        },
+      },
     };
 
     const lowStockCount = await prisma.inventory.count({ where: inventoryWhere });

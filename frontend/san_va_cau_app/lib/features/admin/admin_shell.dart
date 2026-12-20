@@ -73,7 +73,10 @@ class _AdminShellState extends State<AdminShell> {
     setState(() => _isLoggingOut = true);
     try {
       await _authApi.logout();
-      if (mounted) widget.onSessionChanged();
+      if (mounted) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        widget.onSessionChanged();
+      }
     } finally {
       if (mounted) setState(() => _isLoggingOut = false);
     }
@@ -84,7 +87,16 @@ class _AdminShellState extends State<AdminShell> {
       MaterialPageRoute<void>(
         builder:
             widget.userAppBuilder ??
-            (_) => MainShell(authApi: _authApi, confirmExitOnBack: false),
+            (_) => MainShell(
+              authApi: _authApi,
+              confirmExitOnBack: false,
+              onSessionChanged: () {
+                if (mounted) {
+                  Navigator.of(context).popUntil((route) => route.isFirst);
+                  widget.onSessionChanged();
+                }
+              },
+            ),
       ),
     );
   }

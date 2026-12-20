@@ -128,7 +128,7 @@ class _ProductCardState extends State<ProductCard> {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.borderMuted),
         boxShadow: AppColors.cardShadow,
       ),
@@ -141,25 +141,28 @@ class _ProductCardState extends State<ProductCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AspectRatio(
-                aspectRatio: 1,
-                child: _ProductImage(imageUrl: widget.product.imageUrl),
+                aspectRatio: 1.15,
+                child: _ProductImage(
+                  imageUrl: widget.product.imageUrl,
+                  isFeatured: widget.product.isFeatured,
+                ),
               ),
               Expanded(
-                flex: 5,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 11),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       if (widget.product.brand != null) ...[
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 2,
+                            horizontal: 7,
+                            vertical: 2.5,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceMuted,
                             borderRadius: BorderRadius.circular(6),
+                            border: Border.all(color: AppColors.borderMuted),
                           ),
                           child: Text(
                             widget.product.brand!.name.toUpperCase(),
@@ -174,7 +177,7 @@ class _ProductCardState extends State<ProductCard> {
                                 ),
                           ),
                         ),
-                        const SizedBox(height: 5),
+                        const SizedBox(height: 6),
                       ],
                       Text(
                         widget.product.name,
@@ -183,26 +186,44 @@ class _ProductCardState extends State<ProductCard> {
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary,
-                          height: 1.28,
+                          height: 1.26,
+                          fontSize: 13.5,
                         ),
                       ),
                       const Spacer(),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        crossAxisAlignment: CrossAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Expanded(
-                            child: Text(
-                              priceText,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.titleSmall
-                                  ?.copyWith(
-                                    color: hasPrice
-                                        ? AppColors.primary
-                                        : AppColors.textSecondary,
-                                    fontWeight: FontWeight.w800,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (hasPrice)
+                                  const Text(
+                                    'Giá từ',
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      height: 1.1,
+                                    ),
                                   ),
+                                Text(
+                                  priceText,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(
+                                        color: hasPrice
+                                            ? AppColors.primary
+                                            : AppColors.textSecondary,
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15,
+                                      ),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(width: 6),
@@ -214,6 +235,11 @@ class _ProductCardState extends State<ProductCard> {
                                   ? AppColors.primarySoft
                                   : AppColors.surfaceMuted,
                               borderRadius: BorderRadius.circular(11),
+                              border: Border.all(
+                                color: hasPrice
+                                    ? AppColors.primary.withValues(alpha: 0.18)
+                                    : AppColors.borderMuted,
+                              ),
                             ),
                             child: IconButton(
                               padding: EdgeInsets.zero,
@@ -273,39 +299,88 @@ class _VariantSelectionSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(
-                'Chọn phân loại',
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.borderMuted,
+                  borderRadius: BorderRadius.circular(999),
+                ),
               ),
             ),
-            const SizedBox(height: 16),
+            Text(
+              'Chọn phân loại',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
             Flexible(
-              child: ListView.builder(
+              child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: variants.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (context, index) {
                   final variant = variants[index];
-                  return ListTile(
-                    title: Text(
-                      variant.variantName,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      _formatMoney(variant.price),
-                      style: const TextStyle(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.w700,
+                  return Material(
+                    color: AppColors.surfaceMuted,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => Navigator.of(context).pop(variant.id),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    variant.variantName,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _formatMoney(variant.price),
+                                    style: const TextStyle(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: AppColors.primarySoft,
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.add_shopping_cart_rounded,
+                                color: AppColors.primary,
+                                size: 17,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    onTap: () => Navigator.of(context).pop(variant.id),
                   );
                 },
               ),
@@ -318,9 +393,10 @@ class _VariantSelectionSheet extends StatelessWidget {
 }
 
 class _ProductImage extends StatelessWidget {
-  const _ProductImage({this.imageUrl});
+  const _ProductImage({this.imageUrl, this.isFeatured = false});
 
   final String? imageUrl;
+  final bool isFeatured;
 
   @override
   Widget build(BuildContext context) {
@@ -368,6 +444,43 @@ class _ProductImage extends StatelessWidget {
                   ),
                 ),
         ),
+        if (isFeatured)
+          Positioned(
+            top: 8,
+            left: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.primary, AppColors.primaryDark],
+                ),
+                borderRadius: BorderRadius.circular(999),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x26D92128),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.star_rounded, size: 11, color: Colors.white),
+                  SizedBox(width: 3),
+                  Text(
+                    'NỔI BẬT',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
   }

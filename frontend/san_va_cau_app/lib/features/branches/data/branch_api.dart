@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/branch.dart';
 
@@ -7,13 +8,29 @@ class BranchApi {
     : _apiClient = apiClient ?? ApiClient(),
       _tokenStorage = tokenStorage ?? TokenStorage();
 
+  static const String _cacheKey = 'branches_list';
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
+
+  Future<List<Branch>?> getCachedBranches() async {
+    final cached = await LocalStageCache.readMap(_cacheKey);
+    if (cached == null) return null;
+    try {
+      final branchesJson = cached['branches'] as List<dynamic>? ?? [];
+      return branchesJson
+          .whereType<Map<String, dynamic>>()
+          .map(Branch.fromJson)
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<Branch>> getBranches() async {
     final response = await _apiClient.get('/branches');
     final data = response['data'] as Map<String, dynamic>;
     final branchesJson = data['branches'] as List<dynamic>? ?? [];
+    await LocalStageCache.writeMap(_cacheKey, {'branches': branchesJson});
 
     return branchesJson
         .map((item) => Branch.fromJson(item as Map<String, dynamic>))

@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/notification_item.dart';
 
@@ -7,8 +8,21 @@ class NotificationApi {
     : _apiClient = apiClient ?? ApiClient(),
       _tokenStorage = tokenStorage ?? TokenStorage();
 
+  static const String _unreadCountCacheKey = 'notifications_unread_count';
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
+
+  Future<int?> getCachedUnreadCount() async {
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token == null || token.isEmpty) return null;
+      final cached = await LocalStageCache.readMap(_unreadCountCacheKey);
+      if (cached == null) return null;
+      return int.tryParse(cached['count']?.toString() ?? '');
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<NotificationItem>> getNotifications({
     int page = 1,
@@ -46,8 +60,10 @@ class NotificationApi {
       token: token,
     );
     final data = response['data'] as Map<String, dynamic>;
+    final count = int.tryParse(data['count']?.toString() ?? '') ?? 0;
+    await LocalStageCache.writeMap(_unreadCountCacheKey, {'count': count});
 
-    return int.tryParse(data['count']?.toString() ?? '') ?? 0;
+    return count;
   }
 
   Future<void> markAsRead(String id) async {

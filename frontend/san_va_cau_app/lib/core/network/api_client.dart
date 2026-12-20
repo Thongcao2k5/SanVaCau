@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -13,6 +14,7 @@ class ApiClient {
 
   final http.Client _httpClient;
   final String baseUrl;
+  static const Duration _requestTimeout = Duration(seconds: 10);
 
   Uri _buildUri(String path, [Map<String, String>? queryParameters]) {
     final normalizedPath = path.startsWith('/') ? path : '/$path';
@@ -26,12 +28,18 @@ class ApiClient {
     Map<String, String>? queryParameters,
     String? token,
   }) async {
-    final response = await _httpClient.get(
-      _buildUri(path, queryParameters),
-      headers: _buildHeaders(token),
-    );
+    try {
+      final response = await _httpClient
+          .get(_buildUri(path, queryParameters), headers: _buildHeaders(token))
+          .timeout(_requestTimeout);
 
-    return _decodeResponse(response);
+      return _decodeResponse(response);
+    } on TimeoutException {
+      throw const ApiException(
+        statusCode: 408,
+        message: 'Kết nối mạng quá hạn. Vui lòng thử lại.',
+      );
+    }
   }
 
   Future<Map<String, dynamic>> post(

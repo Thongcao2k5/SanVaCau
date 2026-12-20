@@ -23,6 +23,13 @@ class Cart {
       totalAmount: double.tryParse(json['totalAmount']?.toString() ?? '') ?? 0,
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'customerId': customerId,
+    'totalAmount': totalAmount.toString(),
+    'items': items.map((item) => item.toJson()).toList(),
+  };
 }
 
 class CartItem {
@@ -52,6 +59,15 @@ class CartItem {
       variant: CartVariant.fromJson(json['variant'] as Map<String, dynamic>),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'productVariantId': productVariantId,
+    'quantity': quantity.toString(),
+    'unitPrice': unitPrice.toString(),
+    'lineTotal': lineTotal.toString(),
+    'variant': variant.toJson(),
+  };
 }
 
 class CartVariant {
@@ -81,6 +97,15 @@ class CartVariant {
       product: CartProduct.fromJson(json['product'] as Map<String, dynamic>),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'sku': sku,
+    'variantName': variantName,
+    'price': price.toString(),
+    'imageUrl': imageUrl,
+    'product': product.toJson(),
+  };
 }
 
 class CartProduct {
@@ -97,4 +122,10 @@ class CartProduct {
       imageUrl: json['imageUrl']?.toString(),
     );
   }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'imageUrl': imageUrl,
+  };
 }

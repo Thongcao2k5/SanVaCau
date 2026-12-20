@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:san_va_cau_app/features/addresses/data/address_api.dart';
+import 'package:san_va_cau_app/features/addresses/data/vietnam_address_api.dart';
 import 'package:san_va_cau_app/features/addresses/models/customer_address.dart';
 import 'package:san_va_cau_app/features/addresses/pages/address_form_page.dart';
 import 'package:san_va_cau_app/features/addresses/pages/address_list_page.dart';
@@ -38,6 +39,9 @@ class _FakeAddressApi extends AddressApi {
   List<CustomerAddress> addresses;
   int createCount = 0;
   String? submittedRecipient;
+  String? submittedCity;
+  String? submittedWard;
+  String? submittedDistrict;
 
   @override
   Future<List<CustomerAddress>> getAddresses() async => addresses;
@@ -55,6 +59,9 @@ class _FakeAddressApi extends AddressApi {
   }) async {
     createCount += 1;
     submittedRecipient = recipientName;
+    submittedCity = city;
+    submittedWard = ward;
+    submittedDistrict = district;
     return CustomerAddress(
       id: 'address-new',
       recipientName: recipientName,
@@ -201,4 +208,82 @@ void main() {
     expect(api.createCount, 1);
     expect(api.submittedRecipient, 'Nguyễn Văn A');
   });
+
+  testWidgets('address form uses modern 2-tier Vietnam administrative picker', (
+    tester,
+  ) async {
+    final api = _FakeAddressApi();
+    final vnApi = _FakeVietnamAddressApi();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AddressFormPage(addressApi: api, vietnamAddressApi: vnApi),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quận/Huyện'), findsNothing);
+    expect(find.text('Tỉnh / Thành phố'), findsOneWidget);
+    expect(find.text('Phường / Xã'), findsOneWidget);
+
+    await tester.tap(find.text('Tỉnh / Thành phố'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thành phố Hồ Chí Minh'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Phường / Xã'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Phường Bến Thành'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextFormField);
+    await tester.enterText(fields.at(0), 'Trần Thị B');
+    await tester.enterText(fields.at(1), '0988777666');
+    await tester.enterText(fields.at(2), '25 Lê Lai');
+
+    await tester.scrollUntilVisible(
+      find.text('Lưu địa chỉ'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Lưu địa chỉ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(api.createCount, 1);
+    expect(api.submittedRecipient, 'Trần Thị B');
+    expect(api.submittedCity, 'Thành phố Hồ Chí Minh');
+    expect(api.submittedWard, 'Phường Bến Thành');
+    expect(api.submittedDistrict, isNull);
+  });
+}
+
+class _FakeVietnamAddressApi extends VietnamAddressApi {
+  @override
+  Future<List<VietnamProvince>> getProvinces({
+    bool forceRefresh = false,
+  }) async {
+    return const [
+      VietnamProvince(
+        code: '79',
+        name: 'Thành phố Hồ Chí Minh',
+        administrativeLevel: 'Thành phố Trung ương',
+      ),
+    ];
+  }
+
+  @override
+  Future<List<VietnamCommune>> getCommunes(
+    String provinceCode, {
+    bool forceRefresh = false,
+  }) async {
+    return const [
+      VietnamCommune(
+        code: '26734',
+        name: 'Phường Bến Thành',
+        provinceCode: '79',
+        administrativeLevel: 'Phường',
+      ),
+    ];
+  }
 }

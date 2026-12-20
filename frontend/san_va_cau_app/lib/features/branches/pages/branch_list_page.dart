@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/utils/url_util.dart';
 import '../../../core/widgets/app_image.dart';
 import '../../booking/data/booking_api.dart';
 import 'branch_detail_page.dart';
@@ -22,6 +23,7 @@ class _BranchListPageState extends State<BranchListPage> {
   late final BranchApi _branchApi;
   late final TextEditingController _searchController;
   late Future<List<Branch>> _branchesFuture;
+  List<Branch>? _cachedBranches;
   String _searchQuery = '';
 
   @override
@@ -30,7 +32,15 @@ class _BranchListPageState extends State<BranchListPage> {
     _branchApi = widget.branchApi ?? BranchApi();
     _searchController = TextEditingController();
     _searchController.addListener(_onSearchChanged);
+    _loadLocalStage();
     _branchesFuture = _branchApi.getBranches();
+  }
+
+  Future<void> _loadLocalStage() async {
+    final cached = await _branchApi.getCachedBranches();
+    if (cached != null && mounted) {
+      setState(() => _cachedBranches = cached);
+    }
   }
 
   void _onSearchChanged() {
@@ -88,11 +98,13 @@ class _BranchListPageState extends State<BranchListPage> {
       body: FutureBuilder<List<Branch>>(
         future: _branchesFuture,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          final cached = _cachedBranches;
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              cached == null) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          if (snapshot.hasError) {
+          if (snapshot.hasError && cached == null) {
             final error = snapshot.error;
             final message = error is ApiException
                 ? error.message
@@ -107,7 +119,7 @@ class _BranchListPageState extends State<BranchListPage> {
             );
           }
 
-          final branches = snapshot.data ?? const <Branch>[];
+          final branches = snapshot.data ?? cached ?? const <Branch>[];
 
           if (branches.isEmpty) {
             return _BranchStateMessage(
@@ -393,31 +405,41 @@ class _BranchCard extends StatelessWidget {
                             ),
                       ),
                       const SizedBox(height: 8),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 2),
-                            child: Icon(
-                              Icons.location_on_rounded,
-                              size: 16,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              branch.address,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 13,
-                                height: 1.4,
+                      InkWell(
+                        onTap: () =>
+                            openMapSafely(context, branch.resolvedMapUrl),
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 2),
+                                child: Icon(
+                                  Icons.location_on_rounded,
+                                  size: 16,
+                                  color: AppColors.primary,
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  branch.address,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.textSecondary,
+                                    fontSize: 13,
+                                    height: 1.4,
+                                    decoration: TextDecoration.underline,
+                                    decorationColor: AppColors.borderMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Row(

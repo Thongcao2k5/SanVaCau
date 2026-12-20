@@ -4,13 +4,21 @@ import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
 import '../data/address_api.dart';
+import '../data/vietnam_address_api.dart';
 import '../models/customer_address.dart';
+import '../widgets/vietnam_administrative_picker.dart';
 
 class AddressFormPage extends StatefulWidget {
-  const AddressFormPage({this.address, this.addressApi, super.key});
+  const AddressFormPage({
+    this.address,
+    this.addressApi,
+    this.vietnamAddressApi,
+    super.key,
+  });
 
   final CustomerAddress? address;
   final AddressApi? addressApi;
+  final VietnamAddressApi? vietnamAddressApi;
 
   @override
   State<AddressFormPage> createState() => _AddressFormPageState();
@@ -22,10 +30,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
   late final TextEditingController _recipientController;
   late final TextEditingController _phoneController;
   late final TextEditingController _addressLineController;
-  late final TextEditingController _wardController;
-  late final TextEditingController _districtController;
-  late final TextEditingController _cityController;
   late final TextEditingController _noteController;
+  String? _selectedProvinceName;
+  String? _selectedCommuneName;
   late bool _isDefault;
   bool _isSubmitting = false;
 
@@ -39,10 +46,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
     _recipientController = TextEditingController(text: address?.recipientName);
     _phoneController = TextEditingController(text: address?.phone);
     _addressLineController = TextEditingController(text: address?.addressLine);
-    _wardController = TextEditingController(text: address?.ward);
-    _districtController = TextEditingController(text: address?.district);
-    _cityController = TextEditingController(text: address?.city);
     _noteController = TextEditingController(text: address?.note);
+    _selectedProvinceName = address?.city;
+    _selectedCommuneName = address?.ward;
     _isDefault = address?.isDefault ?? false;
   }
 
@@ -51,9 +57,6 @@ class _AddressFormPageState extends State<AddressFormPage> {
     _recipientController.dispose();
     _phoneController.dispose();
     _addressLineController.dispose();
-    _wardController.dispose();
-    _districtController.dispose();
-    _cityController.dispose();
     _noteController.dispose();
     super.dispose();
   }
@@ -69,9 +72,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
           recipientName: _recipientController.text,
           phone: _phoneController.text,
           addressLine: _addressLineController.text,
-          ward: _wardController.text,
-          district: _districtController.text,
-          city: _cityController.text,
+          ward: _selectedCommuneName,
+          district: null,
+          city: _selectedProvinceName,
           note: _noteController.text,
           isDefault: _isDefault,
         );
@@ -80,9 +83,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
           recipientName: _recipientController.text,
           phone: _phoneController.text,
           addressLine: _addressLineController.text,
-          ward: _wardController.text,
-          district: _districtController.text,
-          city: _cityController.text,
+          ward: _selectedCommuneName,
+          district: null,
+          city: _selectedProvinceName,
           note: _noteController.text,
           isDefault: _isDefault,
         );
@@ -120,131 +123,126 @@ class _AddressFormPageState extends State<AddressFormPage> {
       body: SafeArea(
         child: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              AppPageIntro(
-                icon: _isEditing
-                    ? Icons.edit_location_alt_outlined
-                    : Icons.add_location_alt_outlined,
-                title: _isEditing
-                    ? 'Cập nhật địa chỉ'
-                    : 'Địa chỉ giao hàng mới',
-                subtitle: 'Thông tin chính xác giúp đơn hàng được giao nhanh và thuận tiện hơn.',
-              ),
-              const SizedBox(height: 24),
-              const _AddressFormSectionTitle(
-                icon: Icons.person_outline_rounded,
-                title: 'Thông tin người nhận',
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _recipientController,
-                textInputAction: TextInputAction.next,
-                maxLength: 150,
-                decoration: const InputDecoration(
-                  labelText: 'Họ tên người nhận',
-                  prefixIcon: Icon(Icons.person_outline),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppPageIntro(
+                  icon: _isEditing
+                      ? Icons.edit_location_alt_outlined
+                      : Icons.add_location_alt_outlined,
+                  title: _isEditing
+                      ? 'Cập nhật địa chỉ'
+                      : 'Địa chỉ giao hàng mới',
+                  subtitle: 'Thông tin chính xác giúp đơn hàng được giao nhanh và thuận tiện hơn.',
                 ),
-                validator: _requiredValidator('Vui lòng nhập tên người nhận'),
-              ),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _phoneController,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.next,
-                maxLength: 20,
-                decoration: const InputDecoration(
-                  labelText: 'Số điện thoại',
-                  prefixIcon: Icon(Icons.phone_outlined),
+                const SizedBox(height: 24),
+                const _AddressFormSectionTitle(
+                  icon: Icons.person_outline_rounded,
+                  title: 'Thông tin người nhận',
                 ),
-                validator: _requiredValidator('Vui lòng nhập số điện thoại'),
-              ),
-              const SizedBox(height: 16),
-              const _AddressFormSectionTitle(
-                icon: Icons.location_on_outlined,
-                title: 'Địa chỉ nhận hàng',
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _addressLineController,
-                textInputAction: TextInputAction.next,
-                maxLength: 300,
-                decoration: const InputDecoration(
-                  labelText: 'Số nhà, tên đường',
-                  prefixIcon: Icon(Icons.home_outlined),
-                ),
-                validator: _requiredValidator('Vui lòng nhập địa chỉ'),
-              ),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _wardController,
-                textInputAction: TextInputAction.next,
-                maxLength: 120,
-                decoration: const InputDecoration(labelText: 'Phường/Xã'),
-              ),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _districtController,
-                textInputAction: TextInputAction.next,
-                maxLength: 120,
-                decoration: const InputDecoration(labelText: 'Quận/Huyện'),
-              ),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _cityController,
-                textInputAction: TextInputAction.next,
-                maxLength: 120,
-                decoration: const InputDecoration(labelText: 'Tỉnh/Thành phố'),
-              ),
-              const SizedBox(height: 4),
-              TextFormField(
-                controller: _noteController,
-                minLines: 2,
-                maxLines: 4,
-                maxLength: 500,
-                decoration: const InputDecoration(
-                  labelText: 'Ghi chú (không bắt buộc)',
-                  alignLabelWithHint: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: AppColors.borderMuted),
-                ),
-                child: SwitchListTile(
-                  value: _isDefault,
-                  onChanged: widget.address?.isDefault == true
-                      ? null
-                      : (value) => setState(() => _isDefault = value),
-                  title: const Text(
-                    'Đặt làm địa chỉ mặc định',
-                    style: TextStyle(fontWeight: FontWeight.w700),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _recipientController,
+                  textInputAction: TextInputAction.next,
+                  maxLength: 150,
+                  decoration: const InputDecoration(
+                    labelText: 'Họ tên người nhận',
+                    prefixIcon: Icon(Icons.person_outline),
                   ),
-                  subtitle: widget.address?.isDefault == true
-                      ? const Text('Đây đang là địa chỉ mặc định.')
-                      : const Text('Dùng địa chỉ này khi chọn giao hàng.'),
-                  activeThumbColor: AppColors.primary,
+                  validator: _requiredValidator('Vui lòng nhập tên người nhận'),
                 ),
-              ),
-              const SizedBox(height: 20),
-              FilledButton.icon(
-                onPressed: _isSubmitting ? null : _submit,
-                icon: _isSubmitting
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: AppColors.onPrimary,
-                        ),
-                      )
-                    : const Icon(Icons.save_outlined),
-                label: Text(_isSubmitting ? 'Đang lưu...' : 'Lưu địa chỉ'),
-              ),
-            ],
+                const SizedBox(height: 4),
+                TextFormField(
+                  controller: _phoneController,
+                  keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
+                  maxLength: 20,
+                  decoration: const InputDecoration(
+                    labelText: 'Số điện thoại',
+                    prefixIcon: Icon(Icons.phone_outlined),
+                  ),
+                  validator: _requiredValidator('Vui lòng nhập số điện thoại'),
+                ),
+                const SizedBox(height: 16),
+                const _AddressFormSectionTitle(
+                  icon: Icons.location_on_outlined,
+                  title: 'Địa chỉ nhận hàng',
+                ),
+                const SizedBox(height: 12),
+                VietnamAdministrativeFields(
+                  vietnamAddressApi: widget.vietnamAddressApi,
+                  initialProvinceName: _selectedProvinceName,
+                  initialCommuneName: _selectedCommuneName,
+                  onChanged: (selection) {
+                    setState(() {
+                      _selectedProvinceName = selection.provinceName;
+                      _selectedCommuneName = selection.communeName;
+                    });
+                  },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _addressLineController,
+                  textInputAction: TextInputAction.next,
+                  maxLength: 300,
+                  decoration: const InputDecoration(
+                    labelText: 'Số nhà, tên đường',
+                    hintText: 'Ví dụ: 12 Nguyễn Trãi',
+                    prefixIcon: Icon(Icons.home_outlined),
+                  ),
+                  validator: _requiredValidator('Vui lòng nhập địa chỉ'),
+                ),
+                const SizedBox(height: 4),
+                TextFormField(
+                  controller: _noteController,
+                  minLines: 2,
+                  maxLines: 4,
+                  maxLength: 500,
+                  decoration: const InputDecoration(
+                    labelText: 'Ghi chú (không bắt buộc)',
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Card(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppColors.borderMuted),
+                  ),
+                  child: SwitchListTile(
+                    value: _isDefault,
+                    onChanged: widget.address?.isDefault == true
+                        ? null
+                        : (value) => setState(() => _isDefault = value),
+                    title: const Text(
+                      'Đặt làm địa chỉ mặc định',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: widget.address?.isDefault == true
+                        ? const Text('Đây đang là địa chỉ mặc định.')
+                        : const Text('Dùng địa chỉ này khi chọn giao hàng.'),
+                    activeThumbColor: AppColors.primary,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton.icon(
+                  onPressed: _isSubmitting ? null : _submit,
+                  icon: _isSubmitting
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: AppColors.onPrimary,
+                          ),
+                        )
+                      : const Icon(Icons.save_outlined),
+                  label: Text(_isSubmitting ? 'Đang lưu...' : 'Lưu địa chỉ'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -98,8 +98,9 @@ class _ProfileEditPageState extends State<ProfileEditPage> {
   Future<void> _pickAvatar() async {
     final image = await ImagePicker().pickImage(
       source: ImageSource.gallery,
-      imageQuality: 82,
-      maxWidth: 1200,
+      imageQuality: 80,
+      maxWidth: 720,
+      maxHeight: 720,
     );
     if (image != null && mounted) {
       setState(() => _selectedAvatar = image);

@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/auth_user.dart';
 
@@ -7,6 +8,7 @@ class AuthApi {
     : _apiClient = apiClient ?? ApiClient(),
       _tokenStorage = tokenStorage ?? TokenStorage();
 
+  static const String _cachedUserKey = 'auth_user';
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
 
@@ -112,7 +114,22 @@ class AuthApi {
       body: {'newEmail': newEmail, 'code': code},
     );
     final data = response['data'] as Map<String, dynamic>;
-    return AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    final user = AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    await LocalStageCache.writeMap(_cachedUserKey, user.toJson());
+    return user;
+  }
+
+  Future<AuthUser?> readCachedProfile() async {
+    try {
+      final token = await _tokenStorage.readToken();
+      if (token == null || token.isEmpty) return null;
+      final json = await LocalStageCache.readMap(_cachedUserKey);
+      if (json == null) return null;
+      final user = AuthUser.fromJson(json);
+      return user.id.isEmpty ? null : user;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<AuthUser> getProfile() async {
@@ -124,8 +141,10 @@ class AuthApi {
 
     final response = await _apiClient.get('/auth/profile', token: token);
     final data = response['data'] as Map<String, dynamic>;
+    final user = AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    await LocalStageCache.writeMap(_cachedUserKey, user.toJson());
 
-    return AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    return user;
   }
 
   Future<void> logout() async {
@@ -149,7 +168,9 @@ class AuthApi {
     );
 
     final data = response['data'] as Map<String, dynamic>;
-    return AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    final user = AuthUser.fromJson(data['user'] as Map<String, dynamic>);
+    await LocalStageCache.writeMap(_cachedUserKey, user.toJson());
+    return user;
   }
 
   Future<String> uploadAvatar(String filePath) async {
@@ -192,6 +213,7 @@ class AuthApi {
     final user = AuthUser.fromJson(data['user'] as Map<String, dynamic>);
 
     await _tokenStorage.saveToken(token);
+    await LocalStageCache.writeMap(_cachedUserKey, user.toJson());
 
     return AuthSession(user: user, token: token);
   }

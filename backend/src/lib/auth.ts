@@ -1,17 +1,12 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { env } from "../config/env.js";
 import type { AuthUser } from "../types/auth.js";
 
 const SALT_ROUNDS = 10;
 
 const getJwtSecret = () => {
-  const secret = process.env.JWT_SECRET;
-
-  if (!secret) {
-    throw new Error("JWT_SECRET is required");
-  }
-
-  return secret;
+  return process.env.JWT_SECRET?.trim() || env.JWT_SECRET;
 };
 
 export const hashPassword = (password: string) => {

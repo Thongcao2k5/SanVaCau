@@ -6,6 +6,7 @@ import 'package:animated_notch_bottom_bar/animated_notch_bottom_bar/animated_not
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/badminton_racket_icon.dart';
 import '../auth/pages/account_page.dart';
 import '../auth/data/auth_api.dart';
 import '../booking/data/booking_api.dart';
@@ -70,11 +71,11 @@ class _MainShellState extends State<MainShell> {
     BottomBarItem(
       inActiveItem: _InactiveNavigationItem(
         label: 'Đặt sân',
-        child: Icon(Icons.sports_tennis_outlined, color: Color(0xFF94A3B8)),
+        child: BadmintonRacketIcon(size: 24, color: Color(0xFF94A3B8)),
       ),
       activeItem: _ActiveNavigationItem(
-        icon: Icons.sports_tennis_rounded,
         label: 'Đặt sân',
+        child: BadmintonRacketIcon(size: 25, color: AppColors.primary),
       ),
       itemLabel: 'Đặt sân',
     ),
@@ -113,6 +114,12 @@ class _MainShellState extends State<MainShell> {
   int _accountRevision = 0;
   bool _exitArmed = false;
   Timer? _exitTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    (widget.cartApi ?? CartApi()).hydrateBadgeFromLocalStage().ignore();
+  }
 
   void _resetExitConfirmation() {
     _exitTimer?.cancel();
@@ -176,6 +183,14 @@ class _MainShellState extends State<MainShell> {
     super.dispose();
   }
 
+  void _handleSessionChanged() {
+    if (!mounted) return;
+    setState(() {
+      _accountRevision++;
+    });
+    widget.onSessionChanged?.call();
+  }
+
   void _openNewsPage() {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const NewsListPage()));
@@ -233,7 +248,7 @@ class _MainShellState extends State<MainShell> {
       AccountPage(
         key: ValueKey('account-$_accountRevision'),
         authApi: widget.authApi,
-        onSessionChanged: widget.onSessionChanged,
+        onSessionChanged: _handleSessionChanged,
       ),
     ];
 
@@ -291,9 +306,11 @@ class _InactiveNavigationItem extends StatelessWidget {
 }
 
 class _ActiveNavigationItem extends StatelessWidget {
-  const _ActiveNavigationItem({required this.icon, required this.label});
+  const _ActiveNavigationItem({required this.label, this.icon, this.child})
+    : assert(icon != null || child != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? child;
   final String label;
 
   @override
@@ -301,7 +318,7 @@ class _ActiveNavigationItem extends StatelessWidget {
     return Semantics(
       label: label,
       selected: true,
-      child: Icon(icon, color: AppColors.primary, size: 25),
+      child: child ?? Icon(icon, color: AppColors.primary, size: 25),
     );
   }
 }

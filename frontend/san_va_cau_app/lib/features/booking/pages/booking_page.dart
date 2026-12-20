@@ -1,4 +1,5 @@
 import '../../../core/widgets/app_image.dart';
+import '../../../core/widgets/badminton_racket_icon.dart';
 
 import 'package:flutter/material.dart';
 
@@ -19,6 +20,8 @@ class BookingPage extends StatefulWidget {
   const BookingPage({
     super.key,
     this.initialBranch,
+    this.initialCourtId,
+    this.isStandalone = false,
     this.branchApi,
     this.bookingApi,
     this.onTimelineVisibilityChanged,
@@ -27,6 +30,8 @@ class BookingPage extends StatefulWidget {
   });
 
   final Branch? initialBranch;
+  final String? initialCourtId;
+  final bool isStandalone;
   final BranchApi? branchApi;
   final BookingApi? bookingApi;
   final ValueChanged<bool>? onTimelineVisibilityChanged;
@@ -48,7 +53,9 @@ class _BookingPageState extends State<BookingPage> {
   final Map<String, CourtSlotSelection> _selected = {};
   bool _submitting = false;
   bool _checkingLogin = false;
+  bool _hasScrolledToInitialCourt = false;
   final TokenStorage _tokenStorage = TokenStorage();
+  final ScrollController _verticalScrollController = ScrollController();
   double _zoom = 1;
 
   String get _dateKey =>
@@ -63,10 +70,41 @@ class _BookingPageState extends State<BookingPage> {
   @override
   void initState() {
     super.initState();
-    _branchesFuture = _branchApi.getBranches();
+    _branchesFuture = widget.isStandalone && widget.initialBranch != null
+        ? Future.value([widget.initialBranch!])
+        : _branchApi.getBranches();
     if (widget.initialBranch != null) {
       _chooseBranch(widget.initialBranch!, notify: false);
     }
+  }
+
+  @override
+  void dispose() {
+    _verticalScrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollToInitialCourt(List<CourtSchedule> schedules) {
+    final targetCourtId = widget.initialCourtId;
+    if (_hasScrolledToInitialCourt || targetCourtId == null) return;
+    _hasScrolledToInitialCourt = true;
+    final index = schedules.indexWhere(
+      (schedule) => schedule.court.id == targetCourtId,
+    );
+    if (index <= 0) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_verticalScrollController.hasClients) return;
+      final maxExtent = _verticalScrollController.position.maxScrollExtent;
+      final targetOffset = (index * BookingTimeline.rowHeight).clamp(
+        0.0,
+        maxExtent,
+      );
+      _verticalScrollController.animateTo(
+        targetOffset,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    });
   }
 
   Future<List<CourtSchedule>> _loadSchedule(
@@ -271,9 +309,8 @@ class _BookingPageState extends State<BookingPage> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
-                        Icons.sports_tennis_rounded,
-                        size: 16,
+                      const BadmintonRacketIcon(
+                        size: 18,
                         color: AppColors.primary,
                       ),
                       const SizedBox(width: 8),
@@ -583,13 +620,13 @@ class _BookingPageState extends State<BookingPage> {
     height: 100,
     width: double.infinity,
     color: AppColors.primarySoft,
-    child: const Icon(Icons.sports_tennis, size: 42, color: AppColors.primary),
+    child: const Center(child: BadmintonRacketIcon(size: 56, duotone: true)),
   );
 
   Widget _timelinePage() => PopScope(
-    canPop: false,
+    canPop: widget.isStandalone && !_submitting,
     onPopInvokedWithResult: (didPop, result) {
-      if (!didPop) _backToBranches();
+      if (!didPop && !widget.isStandalone) _backToBranches();
     },
     child: Scaffold(
       backgroundColor: AppColors.background,
@@ -597,7 +634,11 @@ class _BookingPageState extends State<BookingPage> {
         backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
         leading: IconButton(
-          onPressed: _submitting ? null : _backToBranches,
+          onPressed: _submitting
+              ? null
+              : widget.isStandalone
+              ? () => Navigator.of(context).maybePop()
+              : _backToBranches,
           icon: const Icon(Icons.arrow_back),
         ),
         title: Column(
@@ -724,13 +765,16 @@ class _BookingPageState extends State<BookingPage> {
                     _refresh,
                   );
                 }
+                _scrollToInitialCourt(schedules);
                 return SingleChildScrollView(
+                  controller: _verticalScrollController,
                   child: Column(
                     children: [
                       BookingTimeline(
                         schedules: schedules,
                         selectedCourtIds: _courtSlots.keys.toSet(),
                         selectedSlotKeys: _selected.keys.toSet(),
+                        focusedCourtId: widget.initialCourtId,
                         date: _date,
                         zoom: _zoom,
                         onSlotTap: _submitting ? null : _toggle,

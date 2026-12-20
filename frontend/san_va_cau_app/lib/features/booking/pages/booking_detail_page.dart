@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/badminton_racket_icon.dart';
 import '../data/booking_api.dart';
 import '../models/booking.dart';
 
@@ -304,8 +305,7 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                     const Positioned(
                       right: 20,
                       top: 30,
-                      child: Icon(
-                        Icons.sports_tennis_rounded,
+                      child: BadmintonRacketIcon(
                         size: 72,
                         color: Colors.white10,
                       ),
@@ -397,8 +397,11 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                 const SizedBox(height: 16),
 
                 // Court Info Card
-                _SectionHeader(
-                  icon: Icons.sports_tennis_rounded,
+                const _SectionHeader(
+                  iconWidget: BadmintonRacketIcon(
+                    size: 17,
+                    color: AppColors.primary,
+                  ),
                   title: 'Thông tin sân',
                 ),
                 const SizedBox(height: 8),
@@ -417,10 +420,11 @@ class _BookingDetailPageState extends State<BookingDetailPage> {
                               ),
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: const Icon(
-                              Icons.sports_tennis_rounded,
-                              color: Colors.white,
-                              size: 22,
+                            child: const Center(
+                              child: BadmintonRacketIcon(
+                                size: 22,
+                                color: Colors.white,
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
@@ -722,16 +726,18 @@ class _SectionCard extends StatelessWidget {
 }
 
 class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.icon, required this.title});
+  const _SectionHeader({this.icon, this.iconWidget, required this.title})
+    : assert(icon != null || iconWidget != null);
 
-  final IconData icon;
+  final IconData? icon;
+  final Widget? iconWidget;
   final String title;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16, color: AppColors.primary),
+        iconWidget ?? Icon(icon, size: 16, color: AppColors.primary),
         const SizedBox(width: 6),
         Text(
           title,

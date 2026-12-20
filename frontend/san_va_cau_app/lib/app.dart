@@ -9,7 +9,7 @@ class SanVaCauApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'SanVaCau',
+      title: 'SAC',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       home: const AppStatusGuard(),

@@ -1,4 +1,5 @@
 import '../../../core/network/api_client.dart';
+import '../../../core/storage/local_stage_cache.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/product.dart';
 import '../models/product_variant.dart';
@@ -8,8 +9,23 @@ class ProductApi {
     : _apiClient = apiClient ?? ApiClient(),
       _tokenStorage = tokenStorage ?? TokenStorage();
 
+  static const String _cacheKey = 'products_list';
   final ApiClient _apiClient;
   final TokenStorage _tokenStorage;
+
+  Future<List<Product>?> getCachedProducts() async {
+    final cached = await LocalStageCache.readMap(_cacheKey);
+    if (cached == null) return null;
+    try {
+      final products = cached['products'] as List<dynamic>? ?? [];
+      return products
+          .whereType<Map<String, dynamic>>()
+          .map(Product.fromJson)
+          .toList();
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<List<Product>> getProducts({
     String? categoryId,
@@ -25,6 +41,10 @@ class ProductApi {
     );
     final data = response['data'] as Map<String, dynamic>? ?? {};
     final products = data['products'] as List<dynamic>? ?? [];
+    if ((categoryId == null || categoryId.isEmpty) &&
+        (brandId == null || brandId.isEmpty)) {
+      await LocalStageCache.writeMap(_cacheKey, {'products': products});
+    }
     return products
         .whereType<Map<String, dynamic>>()
         .map(Product.fromJson)

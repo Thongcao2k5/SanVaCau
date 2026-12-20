@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_brand_splash.dart';
 import '../../admin/admin_shell.dart';
 import '../../main/main_shell.dart';
 import '../data/auth_api.dart';
@@ -48,21 +49,43 @@ class _SessionRoleGateState extends State<SessionRoleGate> {
   }
 
   Future<void> _resolveSession() async {
-    setState(() => _resolution = null);
+    if (mounted) setState(() => _resolution = null);
+
+    var resolvedFromNetwork = false;
+
+    // Kick off Local Stage cache read concurrently so startup never waits on
+    // unmocked SharedPreferences in tests, while beating slow networks on device.
+    _authApi.readCachedProfile().then((cachedUser) {
+      if (!mounted || resolvedFromNetwork || cachedUser == null) return;
+      setState(() => _resolution = _SessionResolution.user(cachedUser));
+    });
+
     try {
       final user = await _authApi.getProfile();
-      if (mounted) setState(() => _resolution = _SessionResolution.user(user));
+      resolvedFromNetwork = true;
+      if (!mounted) return;
+      final current = _resolution?.user;
+      if (current == null ||
+          current.id != user.id ||
+          current.role != user.role ||
+          current.mustChangePassword != user.mustChangePassword ||
+          current.fullName != user.fullName ||
+          current.avatarUrl != user.avatarUrl) {
+        setState(() => _resolution = _SessionResolution.user(user));
+      }
     } on ApiException catch (error) {
+      resolvedFromNetwork = true;
       if (error.statusCode == 401 || error.statusCode == 403) {
         await _authApi.logout();
         if (mounted) {
           setState(() => _resolution = const _SessionResolution.guest());
         }
-      } else if (mounted) {
+      } else if (mounted && _resolution == null) {
         setState(() => _resolution = const _SessionResolution.error());
       }
     } catch (_) {
-      if (mounted) {
+      resolvedFromNetwork = true;
+      if (mounted && _resolution == null) {
         setState(() => _resolution = const _SessionResolution.error());
       }
     }
@@ -88,7 +111,7 @@ class _SessionRoleGateState extends State<SessionRoleGate> {
   Widget build(BuildContext context) {
     final resolution = _resolution;
     if (resolution == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const AppBrandSplash();
     }
     if (resolution.hasError) {
       return _SessionError(onRetry: _resolveSession);

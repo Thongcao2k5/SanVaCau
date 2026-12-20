@@ -55,6 +55,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   bool _isFavorited = false;
   bool _isTogglingFavorite = false;
 
+  bool get _canAddToCart {
+    final variant = _selectedVariant;
+    return variant != null &&
+        variant.isActive &&
+        variant.stockQuantity > 0 &&
+        _quantity >= 1 &&
+        _quantity <= variant.stockQuantity;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -162,9 +171,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   Future<void> _addToCart() async {
+    if (_isAddingToCart) return;
     if (_selectedVariant == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Vui lòng chọn phân loại sản phẩm')),
+      );
+      return;
+    }
+    if (!_canAddToCart) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Số lượng không hợp lệ hoặc biến thể đã hết hàng'),
+        ),
       );
       return;
     }

@@ -24,13 +24,23 @@ class AddressListPage extends StatefulWidget {
 class _AddressListPageState extends State<AddressListPage> {
   late final AddressApi _addressApi;
   late Future<List<CustomerAddress>> _addressesFuture;
+  List<CustomerAddress>? _cachedAddresses;
   String? _processingId;
 
   @override
   void initState() {
     super.initState();
     _addressApi = widget.addressApi ?? AddressApi();
+    _loadLocalStage();
     _addressesFuture = _addressApi.getAddresses();
+  }
+
+  void _loadLocalStage() {
+    _addressApi.getCachedAddresses().then((cached) {
+      if (cached != null && mounted) {
+        setState(() => _cachedAddresses = cached);
+      }
+    });
   }
 
   Future<void> _reload() async {
@@ -134,23 +144,31 @@ class _AddressListPageState extends State<AddressListPage> {
             child: FutureBuilder<List<CustomerAddress>>(
               future: _addressesFuture,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
+                final cached = _cachedAddresses;
+                if (snapshot.connectionState == ConnectionState.waiting &&
+                    cached == null) {
                   return const Center(child: CircularProgressIndicator());
                 }
                 if (snapshot.hasError) {
                   final error = snapshot.error;
-                  return AppStateView(
-                    icon: Icons.location_off_outlined,
-                    title: 'Không thể tải địa chỉ',
-                    message: error is ApiException
-                        ? error.message
-                        : 'Vui lòng kiểm tra kết nối và thử lại.',
-                    actionLabel: 'Thử lại',
-                    onAction: _reload,
-                  );
+                  final isAuthError =
+                      error is ApiException &&
+                      (error.statusCode == 401 || error.statusCode == 403);
+                  if (isAuthError || cached == null) {
+                    return AppStateView(
+                      icon: Icons.location_off_outlined,
+                      title: 'Không thể tải địa chỉ',
+                      message: error is ApiException
+                          ? error.message
+                          : 'Vui lòng kiểm tra kết nối và thử lại.',
+                      actionLabel: 'Thử lại',
+                      onAction: _reload,
+                    );
+                  }
                 }
 
-                final addresses = snapshot.data ?? const <CustomerAddress>[];
+                final addresses =
+                    snapshot.data ?? cached ?? const <CustomerAddress>[];
                 if (addresses.isEmpty) {
                   return AppStateView(
                     icon: Icons.add_location_alt_outlined,

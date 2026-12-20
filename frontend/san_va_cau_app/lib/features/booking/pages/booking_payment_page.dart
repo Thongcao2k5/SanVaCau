@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_page_components.dart';
+import '../../../core/widgets/badminton_racket_icon.dart';
 import '../../payments/data/payment_api.dart';
 import '../../payments/pages/momo_payment_page.dart';
 import '../../payments/pages/vnpay_payment_page.dart';
@@ -288,9 +289,8 @@ class _BookingPaymentPageState extends State<BookingPaymentPage> {
                       color: AppColors.primarySoft,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(
-                      Icons.sports_tennis_rounded,
-                      color: AppColors.primary,
+                    child: const Center(
+                      child: BadmintonRacketIcon(size: 26, duotone: true),
                     ),
                   ),
                   const SizedBox(width: 12),

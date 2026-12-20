@@ -25,7 +25,7 @@ class CartPage extends StatefulWidget {
 class _CartPageState extends State<CartPage> {
   late final CartApi _cartApi;
   late Future<Cart> _cartFuture;
-  bool _isClearingCart = false;
+  Cart? _cachedCart;
   bool _isUpdating = false;
   final _selected = <String>{};
   final _dismissedItemIds = <String>{};
@@ -48,8 +48,16 @@ class _CartPageState extends State<CartPage> {
   void initState() {
     super.initState();
     _cartApi = widget.cartApi ?? CartApi();
+    _loadLocalStage();
     _cartFuture = _cartApi.getCart();
     CartUpdates.revision.addListener(_onCartChanged);
+  }
+
+  Future<void> _loadLocalStage() async {
+    final cached = await _cartApi.getCachedCart();
+    if (cached != null && mounted) {
+      setState(() => _cachedCart = cached);
+    }
   }
 
   @override
@@ -78,7 +86,7 @@ class _CartPageState extends State<CartPage> {
   }
 
   Future<void> _updateQuantity(CartItem item, int quantity) async {
-    if (_isUpdating || _isClearingCart) return;
+    if (_isUpdating) return;
     setState(() => _isUpdating = true);
     try {
       final cart = quantity <= 0
@@ -108,12 +116,21 @@ class _CartPageState extends State<CartPage> {
     }
   }
 
+  void _dismissAndRemoveItem(CartItem item, Cart currentCart) {
+    final wasSelected = _selected.contains(item.id);
+    _updateSelection(() {
+      _selected.remove(item.id);
+      _dismissedItemIds.add(item.id);
+    });
+    unawaited(_removeWithUndo(item, currentCart, wasSelected: wasSelected));
+  }
+
   Future<void> _removeWithUndo(
     CartItem item,
     Cart currentCart, {
     required bool wasSelected,
   }) async {
-    if (_isUpdating || _isClearingCart) return;
+    if (_isUpdating) return;
     setState(() => _isUpdating = true);
 
     late final Cart deletedCart;
@@ -281,58 +298,21 @@ class _CartPageState extends State<CartPage> {
     return completer.future;
   }
 
-  Future<void> _confirmClearCart() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Xóa toàn bộ giỏ hàng?'),
-        content: const Text(
-          'Tất cả sản phẩm trong giỏ hàng sẽ bị xóa. Bạn không thể hoàn tác thao tác này.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Hủy'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Xóa tất cả'),
-          ),
-        ],
-      ),
-    );
+  List<CartItem> _visibleItemsOf(Cart? cart) {
+    if (cart == null) return const [];
+    return cart.items
+        .where((item) => !_dismissedItemIds.contains(item.id))
+        .toList();
+  }
 
-    if (confirmed != true || !mounted) return;
-
-    setState(() {
-      _isClearingCart = true;
+  void _toggleSelectAll(List<CartItem> visibleItems, bool selectAll) {
+    if (_isUpdating) return;
+    _updateSelection(() {
+      _selected.clear();
+      if (selectAll) {
+        _selected.addAll(visibleItems.map((item) => item.id));
+      }
     });
-
-    try {
-      final emptyCart = await _cartApi.clearCart();
-      if (!mounted) return;
-
-      setState(() {
-        _selected.clear();
-        _cartFuture = Future.value(emptyCart);
-        _isClearingCart = false;
-      });
-      _notifySelectionChanged();
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Đã xóa toàn bộ giỏ hàng')));
-    } catch (error) {
-      if (!mounted) return;
-
-      setState(() {
-        _isClearingCart = false;
-      });
-      final message = error is ApiException
-          ? error.message
-          : 'Không thể xóa giỏ hàng';
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-    }
   }
 
   @override
@@ -342,11 +322,11 @@ class _CartPageState extends State<CartPage> {
         title: FutureBuilder<Cart>(
           future: _cartFuture,
           builder: (_, snapshot) {
-            final quantity =
-                snapshot.data?.items
-                    .where((item) => !_dismissedItemIds.contains(item.id))
-                    .fold<int>(0, (sum, item) => sum + item.quantity) ??
-                0;
+            final visible = _visibleItemsOf(snapshot.data ?? _cachedCart);
+            final quantity = visible.fold<int>(
+              0,
+              (sum, item) => sum + item.quantity,
+            );
             return Text('Giỏ hàng ($quantity)');
           },
         ),
@@ -354,67 +334,106 @@ class _CartPageState extends State<CartPage> {
           FutureBuilder<Cart>(
             future: _cartFuture,
             builder: (context, snapshot) {
-              final hasVisibleItems =
-                  snapshot.data?.items.any(
-                    (item) => !_dismissedItemIds.contains(item.id),
-                  ) ??
-                  false;
-              if (!hasVisibleItems) {
+              final visibleItems = _visibleItemsOf(
+                snapshot.data ?? _cachedCart,
+              );
+              if (visibleItems.isEmpty) {
                 return const SizedBox.shrink();
               }
 
-              if (_isClearingCart) {
-                return const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                );
-              }
+              final busy = _isUpdating;
+              final allSelected = visibleItems.every(
+                (item) => _selected.contains(item.id),
+              );
 
-              return IconButton(
-                tooltip: 'Xóa toàn bộ giỏ hàng',
-                onPressed: _confirmClearCart,
-                icon: const Icon(Icons.delete_sweep_outlined),
+              return Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Tooltip(
+                  message: allSelected ? 'Bỏ chọn tất cả' : 'Chọn tất cả',
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: busy
+                        ? null
+                        : () => _toggleSelectAll(visibleItems, !allSelected),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Checkbox(
+                            value: allSelected,
+                            shape: const CircleBorder(),
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            onChanged: busy
+                                ? null
+                                : (value) => _toggleSelectAll(
+                                    visibleItems,
+                                    value ?? false,
+                                  ),
+                          ),
+                          const SizedBox(width: 2),
+                          Text(
+                            'Tất cả',
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: allSelected
+                                  ? AppColors.primary
+                                  : AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               );
             },
           ),
-          const SizedBox(width: 8),
         ],
       ),
       body: FutureBuilder<Cart>(
         future: _cartFuture,
         builder: (context, snapshot) {
+          final cached = _cachedCart;
           if (snapshot.connectionState == ConnectionState.waiting &&
-              !snapshot.hasData) {
+              !snapshot.hasData &&
+              cached == null) {
             return const Center(child: CircularProgressIndicator());
           }
 
           if (snapshot.hasError) {
             final error = snapshot.error;
-            final message = error is ApiException
-                ? error.message
-                : 'Không thể tải giỏ hàng';
+            final isAuthError =
+                error is ApiException &&
+                (error.statusCode == 401 || error.statusCode == 403);
+            if (isAuthError || cached == null) {
+              final message = error is ApiException
+                  ? error.message
+                  : 'Không thể tải giỏ hàng';
 
-            return _CartStateMessage(
-              icon: Icons.shopping_cart_outlined,
-              title: 'Chưa thể mở giỏ hàng',
-              message: message,
-              actionText: 'Thử lại',
-              onActionPressed: _reloadCart,
-            );
+              return _CartStateMessage(
+                icon: Icons.shopping_cart_outlined,
+                title: 'Chưa thể mở giỏ hàng',
+                message: message,
+                actionText: 'Thử lại',
+                onActionPressed: _reloadCart,
+              );
+            }
           }
 
-          final cart = snapshot.data;
+          final cart = snapshot.data ?? cached;
 
           if (cart == null) {
             return const SizedBox.shrink();
           }
 
-          final visibleItems = cart.items
-              .where((item) => !_dismissedItemIds.contains(item.id))
-              .toList();
+          final visibleItems = _visibleItemsOf(cart);
 
           if (visibleItems.isEmpty) {
             return _CartStateMessage(
@@ -426,6 +445,10 @@ class _CartPageState extends State<CartPage> {
             );
           }
 
+          final selectedVisibleItems = visibleItems
+              .where((item) => _selected.contains(item.id))
+              .toList();
+
           return Column(
             children: [
               Expanded(
@@ -436,7 +459,7 @@ class _CartPageState extends State<CartPage> {
                       16,
                       16,
                       16,
-                      _selected.isNotEmpty ? 24 : 108,
+                      selectedVisibleItems.isNotEmpty ? 24 : 108,
                     ),
                     itemCount: visibleItems.length,
                     separatorBuilder: (context, index) =>
@@ -448,29 +471,16 @@ class _CartPageState extends State<CartPage> {
                         key: ValueKey(
                           '${item.id}:${_itemKeyVersions[item.id] ?? 0}',
                         ),
-                        direction: _isUpdating || _isClearingCart
+                        direction: _isUpdating
                             ? DismissDirection.none
                             : DismissDirection.endToStart,
                         dismissThresholds: const {
                           DismissDirection.endToStart: 0.35,
                         },
-                        onDismissed: (_) {
-                          final wasSelected = _selected.contains(item.id);
-                          _updateSelection(() {
-                            _selected.remove(item.id);
-                            _dismissedItemIds.add(item.id);
-                          });
-                          unawaited(
-                            _removeWithUndo(
-                              item,
-                              cart,
-                              wasSelected: wasSelected,
-                            ),
-                          );
-                        },
+                        onDismissed: (_) => _dismissAndRemoveItem(item, cart),
                         background: const _DeleteBackground(),
                         child: _CartItemCard(
-                          busy: _isUpdating || _isClearingCart,
+                          busy: _isUpdating,
                           item: item,
                           selected: _selected.contains(item.id),
                           onSelected: (value) => _updateSelection(() {
@@ -485,33 +495,24 @@ class _CartPageState extends State<CartPage> {
                               : () => _updateQuantity(item, item.quantity - 1),
                           onIncrease: () =>
                               _updateQuantity(item, item.quantity + 1),
+                          onRemove: () => _dismissAndRemoveItem(item, cart),
                         ),
                       );
                     },
                   ),
                 ),
               ),
-              if (_selected.isNotEmpty)
+              if (selectedVisibleItems.isNotEmpty)
                 _CartSummary(
                   cart: Cart(
                     id: cart.id,
                     customerId: cart.customerId,
-                    items: visibleItems
-                        .where((item) => _selected.contains(item.id))
-                        .toList(),
-                    totalAmount: visibleItems
-                        .where((item) => _selected.contains(item.id))
-                        .fold<double>(0, (sum, item) => sum + item.lineTotal),
+                    items: selectedVisibleItems,
+                    totalAmount: selectedVisibleItems.fold<double>(
+                      0,
+                      (sum, item) => sum + item.lineTotal,
+                    ),
                   ),
-                  allSelected: visibleItems.every(
-                    (item) => _selected.contains(item.id),
-                  ),
-                  onSelectAll: (value) => _updateSelection(() {
-                    _selected.clear();
-                    if (value) {
-                      _selected.addAll(visibleItems.map((item) => item.id));
-                    }
-                  }),
                   onCheckoutSuccess: () {
                     _updateSelection(_selected.clear);
                     _reloadCart();
@@ -533,6 +534,7 @@ class _CartItemCard extends StatelessWidget {
     required this.onSelected,
     required this.onDecrease,
     required this.onIncrease,
+    required this.onRemove,
   });
 
   final CartItem item;
@@ -541,6 +543,7 @@ class _CartItemCard extends StatelessWidget {
   final ValueChanged<bool> onSelected;
   final VoidCallback? onDecrease;
   final VoidCallback onIncrease;
+  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -623,46 +626,77 @@ class _CartItemCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Container(
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceMuted,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.borderMuted),
+                      Flexible(
+                        child: Container(
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceMuted,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: AppColors.borderMuted),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 34,
+                                  height: 34,
+                                ),
+                                padding: EdgeInsets.zero,
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: busy ? null : onDecrease,
+                                icon: const Icon(Icons.remove, size: 16),
+                                tooltip: 'Giảm số lượng',
+                              ),
+                              SizedBox(
+                                width: 24,
+                                child: Text(
+                                  item.quantity.toString(),
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.titleSmall
+                                      ?.copyWith(fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              IconButton(
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 34,
+                                  height: 34,
+                                ),
+                                padding: EdgeInsets.zero,
+                                style: IconButton.styleFrom(
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: busy ? null : onIncrease,
+                                icon: const Icon(Icons.add, size: 16),
+                                tooltip: 'Tăng số lượng',
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              constraints: const BoxConstraints.tightFor(
-                                width: 40,
-                                height: 40,
-                              ),
-                              onPressed: busy ? null : onDecrease,
-                              icon: const Icon(Icons.remove, size: 17),
-                              tooltip: 'Giảm số lượng',
-                            ),
-                            SizedBox(
-                              width: 26,
-                              child: Text(
-                                item.quantity.toString(),
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.titleSmall
-                                    ?.copyWith(fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                            IconButton(
-                              constraints: const BoxConstraints.tightFor(
-                                width: 40,
-                                height: 40,
-                              ),
-                              onPressed: busy ? null : onIncrease,
-                              icon: const Icon(Icons.add, size: 17),
-                              tooltip: 'Tăng số lượng',
-                            ),
-                          ],
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
                         ),
+                        padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        onPressed: busy ? null : onRemove,
+                        icon: const Icon(
+                          Icons.delete_outline_rounded,
+                          size: 20,
+                        ),
+                        color: AppColors.textSecondary,
+                        tooltip: 'Xóa sản phẩm',
                       ),
                     ],
                   ),
@@ -704,16 +738,9 @@ class _DeleteBackground extends StatelessWidget {
 }
 
 class _CartSummary extends StatelessWidget {
-  const _CartSummary({
-    required this.cart,
-    required this.onCheckoutSuccess,
-    required this.allSelected,
-    required this.onSelectAll,
-  });
+  const _CartSummary({required this.cart, required this.onCheckoutSuccess});
 
   final Cart cart;
-  final bool allSelected;
-  final ValueChanged<bool> onSelectAll;
   final VoidCallback onCheckoutSuccess;
 
   @override
@@ -734,87 +761,54 @@ class _CartSummary extends StatelessWidget {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: Row(
           children: [
-            Row(
-              children: [
-                Checkbox(
-                  value: allSelected,
-                  shape: const CircleBorder(),
-                  onChanged: (value) => onSelectAll(value ?? false),
-                ),
-                const Text(
-                  'Tất cả',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Đã chọn ${cart.items.length} sản phẩm',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Tạm tính (${cart.items.length} sản phẩm)',
                     style: Theme.of(context).textTheme.bodySmall
                         ?.copyWith(color: AppColors.textSecondary),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'Tạm tính',
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: AppColors.textSecondary),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      _formatMoney(cart.totalAmount),
+                      maxLines: 1,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w900,
                       ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          _formatMoney(cart.totalAmount),
-                          maxLines: 1,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w900,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                  width: 132,
-                  height: 52,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(shape: const StadiumBorder()),
-                    onPressed: cart.items.isEmpty
-                        ? null
-                        : () async {
-                            final result = await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (context) => CheckoutPage(cart: cart),
-                              ),
-                            );
-
-                            if (result == true) {
-                              onCheckoutSuccess();
-                            }
-                          },
-                    child: const FittedBox(
-                      child: Text('Thanh toán', maxLines: 1),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 132,
+              height: 52,
+              child: FilledButton(
+                style: FilledButton.styleFrom(shape: const StadiumBorder()),
+                onPressed: cart.items.isEmpty
+                    ? null
+                    : () async {
+                        final result = await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => CheckoutPage(cart: cart),
+                          ),
+                        );
+
+                        if (result == true) {
+                          onCheckoutSuccess();
+                        }
+                      },
+                child: const FittedBox(child: Text('Thanh toán', maxLines: 1)),
+              ),
             ),
           ],
         ),

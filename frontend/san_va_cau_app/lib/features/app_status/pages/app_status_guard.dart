@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
@@ -16,77 +17,49 @@ class AppStatusGuard extends StatefulWidget {
 }
 
 class _AppStatusGuardState extends State<AppStatusGuard> {
-  static const Duration _startupCheckTimeout = Duration(seconds: 2);
+  static const Duration _startupCheckTimeout = Duration(seconds: 4);
 
   final AppStatusApi _api = AppStatusApi();
   AppStatus? _status;
-  bool _isLoading = true;
-  String? _error;
 
   @override
   void initState() {
     super.initState();
-    _checkStatus();
+    _checkStatusInBackground();
   }
 
-  Future<void> _checkStatus() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
+  Future<void> _checkStatusInBackground() async {
     try {
-      final platform = Platform.isIOS ? 'ios' : 'android';
-      final version = '1.0.0';
+      final platform = kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android');
+      const version = '1.0.0';
 
       final status = await _api
           .getAppStatus(platform, version)
           .timeout(_startupCheckTimeout);
-      if (mounted) {
+      if (mounted && (status.maintenanceMode || status.updateRequired)) {
         setState(() {
           _status = status;
-          _isLoading = false;
         });
       }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Không thể kiểm tra phiên bản mới')),
-            );
-          }
-        });
-      }
+    } catch (_) {
+      // Background update/status check should fail silently without blocking app startup.
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    if (_status == null || _error != null) {
-      return const SessionRoleGate();
-    }
-
-    if (_status!.maintenanceMode) {
+    final status = _status;
+    if (status != null && status.maintenanceMode) {
       return _MaintenanceScreen(
-        message: _status!.maintenanceMessage ?? 'Hệ thống đang bảo trì.',
-        onRetry: _checkStatus,
+        message: status.maintenanceMessage ?? 'Hệ thống đang bảo trì.',
+        onRetry: _checkStatusInBackground,
       );
     }
 
-    if (_status!.updateRequired) {
+    if (status != null && status.updateRequired) {
       return _ForceUpdateScreen(
-        message: _status!.updateMessage ?? 'Vui lòng cập nhật phiên bản mới.',
-        storeUrl: _status!.storeUrl,
+        message: status.updateMessage ?? 'Vui lòng cập nhật phiên bản mới.',
+        storeUrl: status.storeUrl,
       );
     }
 
